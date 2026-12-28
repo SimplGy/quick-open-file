@@ -2,15 +2,15 @@ import './styles.scss';
 import { getCurrentAccount, type Account } from '../data/dropbox/api';
 import { appKey, authorizeUrl, completeLogin, disconnect, isConnected } from '../data/dropbox/auth';
 
-function el<T extends Element>(selector: string): T {
-  const found = document.querySelector<T>(selector);
+function el(selector: string): HTMLElement {
+  const found = document.querySelector<HTMLElement>(selector);
   if (!found) throw new Error(`Missing element: ${selector}`);
   return found;
 }
 
-const status = el<HTMLParagraphElement>('#status');
-const connectButton = el<HTMLButtonElement>('#connect');
-const disconnectButton = el<HTMLButtonElement>('#disconnect');
+const status = el('#status');
+const connectButton = el('#connect');
+const disconnectButton = el('#disconnect');
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -19,7 +19,7 @@ function errorMessage(error: unknown): string {
 function showSignedOut(message: string): void {
   status.textContent = message;
   connectButton.hidden = false;
-  connectButton.disabled = !appKey();
+  connectButton.toggleAttribute('disabled', !appKey());
   disconnectButton.hidden = true;
 }
 
@@ -52,7 +52,7 @@ async function render(): Promise<void> {
 }
 
 connectButton.addEventListener('click', async () => {
-  connectButton.disabled = true;
+  connectButton.toggleAttribute('disabled', true);
   try {
     location.assign(await authorizeUrl());
   } catch (error) {
