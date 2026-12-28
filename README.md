@@ -111,7 +111,7 @@ sequenceDiagram
     App->>U: footer shows Connected as Name (email)
 ```
 
-### On every app start / resume (`render()`)
+### On every app start / resume (`resolveConnection()`, driven by `render()`)
 
 ```mermaid
 flowchart TD
@@ -158,10 +158,10 @@ flowchart LR
 
 ### What happens in each state (code path)
 
-- **A / B** — `render()` calls `completeLogin()` (returns `false`, no `code` in URL), then `isConnected()` (no `dropbox:tokens`) → `showSignedOut(...)`.
+- **A / B** — `render()` → `resolveConnection()`: `completeLogin()` returns `false` (no `code` in URL), then `isConnected()` is false → `{ status: 'no-app-key' | 'signed-out' }` → `showSignedOut(...)`.
 - **C** — the Connect click handler calls `authorizeUrl()`, which writes `dropbox:pkce_verifier` + `dropbox:oauth_state` to `sessionStorage` and `location.assign(...)`s to Dropbox.
 - **D** — on the return load, `render()` → `completeLogin()`: reads `code`/`state`, deletes the transient keys and **strips the query string with `history.replaceState` up front** (the callback URL is one-shot), validates `state`, POSTs the code + `code_verifier` to `/oauth2/token`, then `saveTokens(...)` (refuses if no `refresh_token` came back).
-- **E** — `render()` → `getCurrentAccount()` → `rpc()` → `getAccessToken()` returns the stored access token unchanged.
+- **E** — `resolveConnection()` → `getCurrentAccount()` → `rpc()` → `getAccessToken()` returns the stored access token unchanged; result `{ status: 'connected', account }`.
 - **F** — `getAccessToken()` sees `now ≥ expiresAt − 5 min` (or an empty stored refresh token, which is treated as revoked) → `refresh()` → POST `grant_type=refresh_token` → `saveTokens(...)` (keeps the old refresh token unless Dropbox returns a new one) → request proceeds.
 - **G** — `rpc()` gets a 401 whose body names `expired_access_token` / `invalid_access_token` → `getAccessToken(true)` forces one refresh → the same request is retried once. Any other 401 (e.g. `missing_scope`) is thrown as an error without touching tokens.
 - **H** — a refresh returns `400 invalid_grant` → `AuthRevokedError` → `getAccessToken()` calls `disconnect()` (deletes `dropbox:tokens`) → UI shows `Dropbox access was revoked; connect again.` + Connect.
@@ -174,6 +174,16 @@ flowchart LR
 - **`render()` runs on startup and on every `visibilitychange` → visible.** `completeLogin()` is single-flight and `render()` is serialized, so overlapping startup + visibility triggers share one exchange instead of racing.
 - **Only 401s whose body names `expired_access_token` / `invalid_access_token` trigger a forced refresh + retry.** Other 401s (e.g. `missing_scope`) fail fast without refreshing.
 - **A session is never saved without a refresh token.** If the code-exchange response lacks `refresh_token`, login fails with an error instead of storing an unrefreshable session (a previously stored empty-refresh-token session is treated as revoked).
+
+### Testing the auth flow
+
+`npm test` runs Vitest headlessly in a plain Node environment — no DOM, no browser: tests call the exported functions (`authorizeUrl`, `completeLogin`, `getAccessToken`, `rpc`, `resolveConnection`, `disconnect`) and assert returned values. `src/ui/main.ts` is only a thin mapper from `ConnectionState` onto elements.
+
+- `tests/mocks/dropbox.ts` — every mocked Dropbox response: token endpoint 200s (authorization_code with/without `refresh_token`, refresh with/without rotation), 400s (`invalid_grant` code / refresh, `invalid_request`, `invalid_client`), redirect errors (`access_denied`, `invalid_request`), API 200 (`users/get_current_account`), API 401s (`expired_access_token`, `invalid_access_token`, `missing_scope`), 500s, network failure, plus a fetch recorder capturing URL, bearer header and form params.
+- `tests/mocks/globals.ts` — fake `location` / `history` and in-memory `localStorage` / `sessionStorage` globals, so URL handling and storage are asserted as values.
+- `tests/dropbox-login.test.ts` — `authorizeUrl()` and every `completeLogin()` outcome.
+- `tests/dropbox-session.test.ts` — `getAccessToken()` / refresh outcomes and `rpc()` / `get_current_account` outcomes.
+- `tests/connection-state.test.ts` — the A–H states via `resolveConnection()`, including a full `authorizeUrl()` → callback → connected run.
 
 
 

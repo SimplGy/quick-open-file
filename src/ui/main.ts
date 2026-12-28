@@ -1,6 +1,7 @@
 import './styles.scss';
-import { getCurrentAccount, type Account } from '../data/dropbox/api';
-import { appKey, authorizeUrl, completeLogin, disconnect, isConnected } from '../data/dropbox/auth';
+import type { Account } from '../data/dropbox/api';
+import { appKey, authorizeUrl, disconnect } from '../data/dropbox/auth';
+import { errorMessage, resolveConnection } from '../data/dropbox/connection';
 import { requestPersistentStorage } from '../data/storage';
 
 function el(selector: string): HTMLElement {
@@ -12,10 +13,6 @@ function el(selector: string): HTMLElement {
 const status = el('#status');
 const connectButton = el('#connect');
 const disconnectButton = el('#disconnect');
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 function showSignedOut(message: string): void {
   status.textContent = message;
@@ -41,24 +38,13 @@ function render(): Promise<void> {
 }
 
 async function renderOnce(): Promise<void> {
-  try {
-    if (await completeLogin()) {
-      status.textContent = 'Connected. Checking Dropbox…';
-    }
-  } catch (error) {
-    showSignedOut(errorMessage(error));
-    return;
-  }
-
-  if (!isConnected()) {
-    showSignedOut(appKey() ? 'Not connected.' : 'Set DROPBOX_APP_KEY in .env to enable Dropbox.');
-    return;
-  }
-
-  try {
-    showConnected(await getCurrentAccount());
-  } catch (error) {
-    showSignedOut(errorMessage(error));
+  const state = await resolveConnection();
+  if (state.status === 'connected') {
+    showConnected(state.account);
+  } else if (state.status === 'error') {
+    showSignedOut(state.message);
+  } else {
+    showSignedOut(state.status === 'no-app-key' ? 'Set DROPBOX_APP_KEY in .env to enable Dropbox.' : 'Not connected.');
   }
 }
 
