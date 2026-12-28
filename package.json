@@ -4,10 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "clean": "rm -rf dist",
+    "clean": "rm -rf docs",
     "build:ts": "tsc",
-    "build:css": "sass src/styles.scss dist/styles.css",
-    "build:html": "mkdir -p dist && cp src/index.html dist/index.html",
+    "build:css": "sass src/styles.scss docs/styles.css",
+    "build:html": "mkdir -p docs && cp src/index.html docs/index.html",
     "build": "npm run clean && npm run build:ts && npm run build:css && npm run build:html"
   },
   "devDependencies": {

@@ -7,7 +7,7 @@
     "types": [],
     "strict": true,
     "rootDir": "src",
-    "outDir": "dist",
+    "outDir": "docs",
     "skipLibCheck": true
   },
   "include": ["src"]
