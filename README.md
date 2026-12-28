@@ -15,10 +15,10 @@ The app is a public OAuth client (Authorization Code flow with PKCE). No client 
 
 1. Create an app: **Scoped access**, **Full Dropbox**.
 2. **Permissions** tab: enable `account_info.read`, `files.metadata.read`, `files.content.read`.
-3. **Settings** tab: add redirect URIs `http://localhost:5173/` (dev) and `https://simplgy.github.io/quick-open-file/` (deployed).
+3. **Settings** tab: add redirect URIs `http://localhost:5173/` (dev) and `https://www.simple.gy/quick-open-file/` (deployed; the app derives this from `location`).
 4. **Settings** tab: copy the **App key** into `.env` as `DROPBOX_APP_KEY=...` (gitignored).
 
-For the deployed GitHub Pages build, add the same value as a repository secret named `DROPBOX_APP_KEY` (Settings -> Secrets and variables -> Actions); `deploy.yml` passes it to `npm run build`.
+For the deployed GitHub Pages build, add the same value as a repository secret named `DROPBOX_APP_KEY` (Settings -> Secrets and variables -> Actions); `deploy.yml` passes it to `npm run build`. The key is public (it ends up in the bundle and the authorize URL); the App **secret** is never used or stored.
 
 
 
