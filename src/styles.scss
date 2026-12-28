@@ -1,0 +1,17 @@
+$font-stack: system-ui, -apple-system, sans-serif;
+$accent: #2d6cdf;
+
+body {
+  margin: 0;
+  font-family: $font-stack;
+
+  main {
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+  }
+
+  h1 {
+    color: $accent;
+  }
+}
