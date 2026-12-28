@@ -85,6 +85,7 @@ export const json = (body: unknown, status = 200) =>
 export interface RecordedCall {
   url: string;
   method: string;
+  contentType: string | null;
   authorization: string | null;
   /** Parsed form body for application/x-www-form-urlencoded requests (token endpoint). */
   form: URLSearchParams | null;
@@ -107,6 +108,7 @@ export function mockDropboxFetch(handler: DropboxHandler) {
     const call: RecordedCall = {
       url,
       method: init?.method ?? 'GET',
+      contentType: headers['Content-Type'] ?? null,
       authorization: headers.Authorization ?? null,
       form: rawBody && String(headers['Content-Type']).includes('application/x-www-form-urlencoded')
         ? new URLSearchParams(rawBody)

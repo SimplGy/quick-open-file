@@ -22,7 +22,7 @@ For the deployed GitHub Pages build, add the same value as a repository secret n
 
 ## Authentication flow (Dropbox OAuth + PKCE)
 
-The app is a public OAuth client: Authorization Code flow with PKCE and `token_access_type=offline`. No client secret exists anywhere. Everything auth-related hangs off three storage keys:
+The app is a public OAuth client: Authorization Code flow with PKCE and `token_access_type=offline`, following Dropbox's documented recipe (https://developers.dropbox.com/oauth-guide#implementing-pkce). No client secret exists anywhere. Everything auth-related hangs off three storage keys:
 
 | Key | Where | Lifetime | What it is |
 |---|---|---|---|
@@ -159,7 +159,7 @@ flowchart LR
 ### What happens in each state (code path)
 
 - **A / B** — `render()` → `resolveConnection()`: `completeLogin()` returns `false` (no `code` in URL), then `isConnected()` is false → `{ status: 'no-app-key' | 'signed-out' }` → `showSignedOut(...)`.
-- **C** — the Connect click handler calls `authorizeUrl()`, which writes `dropbox:pkce_verifier` + `dropbox:oauth_state` to `sessionStorage` and `location.assign(...)`s to Dropbox.
+- **C** — the Connect click handler calls `authorizeUrl()`, which writes `dropbox:pkce_verifier` + `dropbox:oauth_state` to `sessionStorage` and navigates to Dropbox with `location.assign(...)`. (Dropbox's docs require this page to be opened in the system browser, never a web-view — relevant for users who sign in to Dropbox with their Google account.)
 - **D** — on the return load, `render()` → `completeLogin()`: reads `code`/`state`, deletes the transient keys and **strips the query string with `history.replaceState` up front** (the callback URL is one-shot), validates `state`, POSTs the code + `code_verifier` to `/oauth2/token`, then `saveTokens(...)` (refuses if no `refresh_token` came back).
 - **E** — `resolveConnection()` → `getCurrentAccount()` → `rpc()` → `getAccessToken()` returns the stored access token unchanged; result `{ status: 'connected', account }`.
 - **F** — `getAccessToken()` sees `now ≥ expiresAt − 5 min` (or an empty stored refresh token, which is treated as revoked) → `refresh()` → POST `grant_type=refresh_token` → `saveTokens(...)` (keeps the old refresh token unless Dropbox returns a new one) → request proceeds.
@@ -184,6 +184,7 @@ flowchart LR
 - `tests/dropbox-login.test.ts` — `authorizeUrl()` and every `completeLogin()` outcome.
 - `tests/dropbox-session.test.ts` — `getAccessToken()` / refresh outcomes and `rpc()` / `get_current_account` outcomes.
 - `tests/connection-state.test.ts` — the A–H states via `resolveConnection()`, including a full `authorizeUrl()` → callback → connected run.
+The request-level tests assert the documented contract exactly: authorize URL carries only the documented parameters (`client_id`, `response_type=code`, `redirect_uri`, `state`, `code_challenge`, `code_challenge_method=S256`, `token_access_type=offline`) with a spec-shaped verifier (43–128 chars of `[A-Za-z0-9-._~]`); token exchange is a form-encoded `POST https://api.dropboxapi.com/oauth2/token` with exactly `code`, `grant_type=authorization_code`, `client_id`, `redirect_uri`, `code_verifier`; refresh is the same endpoint with exactly `grant_type=refresh_token`, `refresh_token`, `client_id`.
 
 
 

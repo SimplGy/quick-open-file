@@ -45,9 +45,12 @@ describe('getAccessToken(): cached token and refresh_token responses', () => {
 
     expect(calls).toHaveLength(1);
     expect(calls[0].url).toBe(TOKEN_URL);
+    expect(calls[0].method).toBe('POST');
+    expect(calls[0].contentType).toContain('application/x-www-form-urlencoded');
     expect(calls[0].form!.get('grant_type')).toBe('refresh_token');
     expect(calls[0].form!.get('refresh_token')).toBe('RT-1');
     expect(calls[0].form!.get('client_id')).toBe('test-app-key');
+    expect([...calls[0].form!.keys()].sort()).toEqual(['client_id', 'grant_type', 'refresh_token']);
 
     const tokens = storedTokens();
     expect(tokens.accessToken).toBe('sl.ACCESS-2');

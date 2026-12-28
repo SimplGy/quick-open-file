@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubGlobals, stubStorage } from './mocks/globals';
 import {
+  TOKEN_URL,
   tokenErrors,
   authorizationCodeSuccess,
   authorizationCodeNoRefresh,
@@ -45,9 +46,20 @@ describe('authorizeUrl()', () => {
     expect(url.searchParams.get('code_challenge_method')).toBe('S256');
 
     const verifier = sessionStorage.getItem(VERIFIER_KEY)!;
-    expect(verifier.length).toBeGreaterThanOrEqual(43);
+    // PKCE spec: 43-128 chars from [A-Za-z0-9-._~]
+    expect(verifier).toMatch(/^[0-9a-zA-Z\-._~]{43,128}$/);
     expect(url.searchParams.get('code_challenge')).toBe(await s256Challenge(verifier));
     expect(url.searchParams.get('state')).toBe(sessionStorage.getItem(STATE_KEY));
+    // Exactly the documented authorize parameters, nothing else.
+    expect([...url.searchParams.keys()].sort()).toEqual([
+      'client_id',
+      'code_challenge',
+      'code_challenge_method',
+      'redirect_uri',
+      'response_type',
+      'state',
+      'token_access_type',
+    ]);
   });
 
   it('throws when DROPBOX_APP_KEY is missing', async () => {
@@ -65,12 +77,17 @@ describe('completeLogin(): authorization_code responses', () => {
     await expect(completeLogin()).resolves.toBe(true);
 
     expect(calls).toHaveLength(1);
+    // Documented token exchange: POST form-encoded to /oauth2/token with exactly these params.
+    expect(calls[0].url).toBe(TOKEN_URL);
+    expect(calls[0].method).toBe('POST');
+    expect(calls[0].contentType).toContain('application/x-www-form-urlencoded');
     const form = calls[0].form!;
     expect(form.get('grant_type')).toBe('authorization_code');
     expect(form.get('code')).toBe('CODE-1');
     expect(form.get('client_id')).toBe('test-app-key');
     expect(form.get('code_verifier')).toBe('VERIFIER-1');
     expect(form.get('redirect_uri')).toBe(REDIRECT_URI);
+    expect([...form.keys()].sort()).toEqual(['client_id', 'code', 'code_verifier', 'grant_type', 'redirect_uri']);
 
     const tokens = storedTokens();
     expect(tokens.accessToken).toBe('sl.ACCESS-1');
