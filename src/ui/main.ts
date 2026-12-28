@@ -41,7 +41,7 @@ async function render(): Promise<void> {
   }
 
   if (!isConnected()) {
-    showSignedOut(appKey() ? 'Not connected to Dropbox.' : 'Set DROPBOX_APP_KEY in .env to enable Dropbox.');
+    showSignedOut(appKey() ? 'Not connected.' : 'Set DROPBOX_APP_KEY in .env to enable Dropbox.');
     return;
   }
 
@@ -63,7 +63,7 @@ connectButton.addEventListener('click', async () => {
 
 disconnectButton.addEventListener('click', () => {
   disconnect();
-  showSignedOut('Disconnected from Dropbox.');
+  showSignedOut('Not Connected.');
 });
 
 // On app resume, silently refresh the access token (if near expiry) and re-check the session.

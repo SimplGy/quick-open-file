@@ -1,5 +1,6 @@
 $font-stack: system-ui, -apple-system, sans-serif;
 $accent: #841e86;
+$footer-bg: #0f3554;
 
 body {
   margin: 0;
@@ -8,4 +9,30 @@ body {
 
 h1 {
   color: $accent;
+}
+
+footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 10px 12px;
+  background-color: $footer-bg;
+  color: #fff;
+}
+
+.dropbox {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.status {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+footer button {
+  flex-shrink: 0;
 }
