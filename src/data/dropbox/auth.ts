@@ -10,7 +10,10 @@ const TOKENS_STORAGE_KEY = 'dropbox:tokens';
 /** Refresh this long before the access token actually expires. */
 const SECONDS = 1000;
 const MINUTES = SECONDS * 60;
-const EXPIRY_BUFFER_MS = 1 * MINUTES;
+const EXPIRY_BUFFER_MS = 5 * MINUTES;
+
+/** Thrown when Dropbox reports the stored grant (refresh token or code) is no longer valid. */
+export class AuthRevokedError extends Error {}
 
 export interface TokenSet {
   accessToken: string;
@@ -87,7 +90,11 @@ async function requestTokens(params: Record<string, string>): Promise<TokenRespo
     body: new URLSearchParams(params),
   });
   if (!response.ok) {
-    throw new Error(`Dropbox token request failed (${response.status}): ${await response.text()}`);
+    const body = await response.text();
+    if (response.status === 400 && body.includes('invalid_grant')) {
+      throw new AuthRevokedError('Dropbox access was revoked; connect again.');
+    }
+    throw new Error(`Dropbox token request failed (${response.status}): ${body}`);
   }
   return (await response.json()) as TokenResponse;
 }
@@ -112,13 +119,19 @@ export async function completeLogin(): Promise<boolean> {
 
   const key = appKey();
   if (!key) throw new Error('DROPBOX_APP_KEY is not set');
-  const tokenResponse = await requestTokens({
-    grant_type: 'authorization_code',
-    code,
-    client_id: key,
-    code_verifier: verifier,
-    redirect_uri: redirectUri(),
-  });
+  let tokenResponse: TokenResponse;
+  try {
+    tokenResponse = await requestTokens({
+      grant_type: 'authorization_code',
+      code,
+      client_id: key,
+      code_verifier: verifier,
+      redirect_uri: redirectUri(),
+    });
+  } catch (error) {
+    if (error instanceof AuthRevokedError) throw new Error('Dropbox rejected the login code; connect again.');
+    throw error;
+  }
   saveTokens({
     accessToken: tokenResponse.access_token,
     refreshToken: tokenResponse.refresh_token ?? '',
@@ -145,9 +158,15 @@ async function refresh(tokens: TokenSet): Promise<TokenSet> {
   return updated;
 }
 
-export async function getAccessToken(): Promise<string> {
+export async function getAccessToken(forceRefresh = false): Promise<string> {
   const tokens = loadTokens();
   if (!tokens) throw new Error('Not connected to Dropbox');
-  if (Date.now() < tokens.expiresAt - EXPIRY_BUFFER_MS) return tokens.accessToken;
-  return (await refresh(tokens)).accessToken;
+  if (!forceRefresh && Date.now() < tokens.expiresAt - EXPIRY_BUFFER_MS) return tokens.accessToken;
+  try {
+    return (await refresh(tokens)).accessToken;
+  } catch (error) {
+    // The refresh token itself was rejected — drop the dead session so the UI asks to reconnect.
+    if (error instanceof AuthRevokedError) disconnect();
+    throw error;
+  }
 }

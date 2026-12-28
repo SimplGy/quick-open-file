@@ -1,6 +1,7 @@
 import './styles.scss';
 import { getCurrentAccount, type Account } from '../data/dropbox/api';
 import { appKey, authorizeUrl, completeLogin, disconnect, isConnected } from '../data/dropbox/auth';
+import { requestPersistentStorage } from '../data/storage';
 
 function el(selector: string): HTMLElement {
   const found = document.querySelector<HTMLElement>(selector);
@@ -65,4 +66,12 @@ disconnectButton.addEventListener('click', () => {
   showSignedOut('Disconnected from Dropbox.');
 });
 
+// On app resume, silently refresh the access token (if near expiry) and re-check the session.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    void render();
+  }
+});
+
+void requestPersistentStorage();
 void render();

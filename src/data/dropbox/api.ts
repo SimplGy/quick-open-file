@@ -10,10 +10,8 @@ export interface Account {
   };
 }
 
-/** Calls a Dropbox RPC endpoint (JSON in, JSON out) with the current bearer token. */
-export async function rpc<TResult>(route: string, args?: unknown): Promise<TResult> {
-  const token = await getAccessToken();
-  const response = await fetch(`${API_BASE_URL}/${route}`, {
+function post(route: string, args: unknown, token: string): Promise<Response> {
+  return fetch(`${API_BASE_URL}/${route}`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
@@ -21,6 +19,15 @@ export async function rpc<TResult>(route: string, args?: unknown): Promise<TResu
     },
     body: args === undefined ? 'null' : JSON.stringify(args),
   });
+}
+
+/** Calls a Dropbox RPC endpoint (JSON in, JSON out) with the current bearer token. */
+export async function rpc<TResult>(route: string, args?: unknown): Promise<TResult> {
+  let response = await post(route, args, await getAccessToken());
+  if (response.status === 401) {
+    // Access token was rejected (expired or revoked early) — refresh once and retry.
+    response = await post(route, args, await getAccessToken(true));
+  }
   if (!response.ok) {
     throw new Error(`Dropbox API ${route} failed (${response.status}): ${await response.text()}`);
   }
