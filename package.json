@@ -4,14 +4,13 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "clean": "rm -rf dist",
-    "build:ts": "tsc",
-    "build:css": "sass src/styles.scss dist/styles.css",
-    "build:html": "mkdir -p dist && cp src/index.html dist/index.html",
-    "build": "npm run clean && npm run build:ts && npm run build:css && npm run build:html"
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
   },
   "devDependencies": {
     "sass": "^1.109.0",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
   }
 }
