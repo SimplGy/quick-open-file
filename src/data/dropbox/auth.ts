@@ -99,22 +99,39 @@ async function requestTokens(params: Record<string, string>): Promise<TokenRespo
   return (await response.json()) as TokenResponse;
 }
 
+let loginInFlight: Promise<boolean> | undefined;
+
 /**
  * Handles a ?code=... redirect back from Dropbox. Returns true when a redirect
  * was handled, false when there was nothing to do.
+ *
+ * Single-flight: concurrent callers (e.g. startup render + visibilitychange)
+ * share one exchange so the one-shot PKCE verifier is never consumed twice.
  */
-export async function completeLogin(): Promise<boolean> {
+export function completeLogin(): Promise<boolean> {
+  loginInFlight ??= handleLoginRedirect().finally(() => {
+    loginInFlight = undefined;
+  });
+  return loginInFlight;
+}
+
+async function handleLoginRedirect(): Promise<boolean> {
   const params = new URLSearchParams(location.search);
   const error = params.get('error');
-  if (error) throw new Error(`Dropbox login failed: ${params.get('error_description') ?? error}`);
   const code = params.get('code');
-  if (!code) return false;
-
   const state = params.get('state');
+  if (!error && !code) return false;
+
   const expectedState = sessionStorage.getItem(STATE_STORAGE_KEY);
   const verifier = sessionStorage.getItem(VERIFIER_STORAGE_KEY);
   sessionStorage.removeItem(STATE_STORAGE_KEY);
   sessionStorage.removeItem(VERIFIER_STORAGE_KEY);
+  // The callback URL is one-shot: strip ?code/?error before doing anything else so
+  // a failed or repeated render never re-processes the same code.
+  history.replaceState(null, '', redirectUri());
+
+  if (error) throw new Error(`Dropbox login failed: ${params.get('error_description') ?? error}`);
+  if (!code) return false;
   if (!verifier || state !== expectedState) throw new Error('Dropbox login state mismatch; start over.');
 
   const key = appKey();
@@ -132,16 +149,22 @@ export async function completeLogin(): Promise<boolean> {
     if (error instanceof AuthRevokedError) throw new Error('Dropbox rejected the login code; connect again.');
     throw error;
   }
+  if (!tokenResponse.refresh_token) {
+    throw new Error('Dropbox did not return a refresh token; refusing to save a session that cannot be renewed.');
+  }
   saveTokens({
     accessToken: tokenResponse.access_token,
-    refreshToken: tokenResponse.refresh_token ?? '',
+    refreshToken: tokenResponse.refresh_token,
     expiresAt: Date.now() + tokenResponse.expires_in * 1000,
   });
-  history.replaceState(null, '', redirectUri());
   return true;
 }
 
 async function refresh(tokens: TokenSet): Promise<TokenSet> {
+  if (!tokens.refreshToken) {
+    // An unrefreshable session is as good as revoked — treat it like Dropbox rejected it.
+    throw new AuthRevokedError('Dropbox access was revoked; connect again.');
+  }
   const key = appKey();
   if (!key) throw new Error('DROPBOX_APP_KEY is not set');
   const tokenResponse = await requestTokens({

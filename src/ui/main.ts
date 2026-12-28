@@ -30,7 +30,17 @@ function showConnected(account: Account): void {
   disconnectButton.hidden = false;
 }
 
-async function render(): Promise<void> {
+let renderInFlight: Promise<void> | undefined;
+
+/** Serialized: overlapping triggers (startup, visibilitychange) share one in-flight render. */
+function render(): Promise<void> {
+  renderInFlight ??= renderOnce().finally(() => {
+    renderInFlight = undefined;
+  });
+  return renderInFlight;
+}
+
+async function renderOnce(): Promise<void> {
   try {
     if (await completeLogin()) {
       status.textContent = 'Connected. Checking Dropbox…';

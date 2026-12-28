@@ -21,17 +21,23 @@ function post(route: string, args: unknown, token: string): Promise<Response> {
   });
 }
 
+/** Dropbox error tags that mean "this access token is stale", as opposed to a scope/permission problem. */
+const STALE_TOKEN_ERRORS = ['expired_access_token', 'invalid_access_token'];
+
 /** Calls a Dropbox RPC endpoint (JSON in, JSON out) with the current bearer token. */
 export async function rpc<TResult>(route: string, args?: unknown): Promise<TResult> {
   let response = await post(route, args, await getAccessToken());
-  if (response.status === 401) {
-    // Access token was rejected (expired or revoked early) — refresh once and retry.
+  let body = await response.text();
+  if (response.status === 401 && STALE_TOKEN_ERRORS.some((tag) => body.includes(tag))) {
+    // The access token is stale — refresh once and retry. Other 401s (missing_scope, ...)
+    // are not token expiry and must not trigger a refresh.
     response = await post(route, args, await getAccessToken(true));
+    body = await response.text();
   }
   if (!response.ok) {
-    throw new Error(`Dropbox API ${route} failed (${response.status}): ${await response.text()}`);
+    throw new Error(`Dropbox API ${route} failed (${response.status}): ${body}`);
   }
-  return (await response.json()) as TResult;
+  return JSON.parse(body) as TResult;
 }
 
 /** Proof of connection: the account this app is currently authorized for. */

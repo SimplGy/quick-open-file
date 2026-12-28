@@ -20,6 +20,161 @@ The app is a public OAuth client (Authorization Code flow with PKCE). No client 
 
 For the deployed GitHub Pages build, add the same value as a repository secret named `DROPBOX_APP_KEY` (Settings -> Secrets and variables -> Actions); `deploy.yml` passes it to `npm run build`. The key is public (it ends up in the bundle and the authorize URL); the App **secret** is never used or stored.
 
+## Authentication flow (Dropbox OAuth + PKCE)
+
+The app is a public OAuth client: Authorization Code flow with PKCE and `token_access_type=offline`. No client secret exists anywhere. Everything auth-related hangs off three storage keys:
+
+| Key | Where | Lifetime | What it is |
+|---|---|---|---|
+| `dropbox:tokens` | `localStorage` | until `disconnect()` or storage eviction | `{ accessToken, refreshToken, expiresAt }` — the durable session |
+| `dropbox:pkce_verifier` | `sessionStorage` | only during a login round trip | PKCE secret for the current login attempt |
+| `dropbox:oauth_state` | `sessionStorage` | only during a login round trip | CSRF `state` echoed back by Dropbox |
+
+Access tokens expire after `expires_in` (14,400 s = 4 h) and are renewed silently; the **refresh token** is the long-lived credential that keeps the user logged in.
+
+### Auth states
+
+| State | `dropbox:tokens` | What the UI shows | Next |
+|---|---|---|---|
+| **A. No app key** | — | `Set DROPBOX_APP_KEY in .env to enable Dropbox.`, Connect disabled | set key, reload |
+| **B. Never tried** | absent | `Not connected.` + Connect button | click Connect → C |
+| **C. Login pending** (browser on dropbox.com) | absent (an existing token set is left untouched) | — (user is on dropbox.com) | Dropbox redirects back → D |
+| **D. Callback** (`?code=…&state=…` in URL) | unchanged while exchanging | `Connected. Checking Dropbox…` | success → E; failure → error message, tokens untouched |
+| **E. Connected — valid key** | present, more than 5 min left on access token | `Connected as <Name> (<email>)` + Disconnect | token used as-is; later → F |
+| **F. Connected — old key** | present, access token expiring/expired | (silent refresh) | `refresh_token` grant → E, or `invalid_grant` → H |
+| **G. API said 401** | present | (silent retry) | forced refresh → E + one retry; `invalid_grant` → H |
+| **H. Session revoked** | deleted by `disconnect()` | `Dropbox access was revoked; connect again.` + Connect | click Connect → C |
+
+### State diagram
+
+```mermaid
+stateDiagram-v2
+    direction LR
+
+    state "A. No app key" as NoKey
+    state "B. Never tried (no dropbox tokens)" as NoSession
+    state "C. Login pending (user on dropbox.com)" as LoginPending
+    state "D. Callback (code and state in URL)" as Callback
+    state "E. Connected - valid key" as ValidKey
+    state "F. Connected - old key (refresh)" as StaleKey
+    state "G. API 401 expired access token (forced refresh)" as Unauthorized
+    state "H. Session revoked" as Revoked
+
+    [*] --> NoKey: load, DROPBOX_APP_KEY missing
+    [*] --> NoSession: load, no dropbox tokens
+    [*] --> ValidKey: load, tokens fresh
+    [*] --> StaleKey: load, tokens within 5 min of expiry
+
+    NoKey --> NoSession: key configured
+    NoSession --> LoginPending: click Connect (authorizeUrl writes verifier and state)
+    LoginPending --> Callback: Dropbox redirects back
+    LoginPending --> NoSession: error param (user denied)
+    Callback --> ValidKey: state ok, code exchanged, tokens saved
+    Callback --> NoSession: state mismatch or code rejected (old tokens untouched)
+
+    ValidKey --> StaleKey: now reaches expiry minus 5 min
+    ValidKey --> Unauthorized: API 401 expired_access_token
+    StaleKey --> ValidKey: refresh ok, tokens re-saved
+    StaleKey --> Revoked: refresh rejected with invalid_grant
+    Unauthorized --> ValidKey: forced refresh ok, request retried
+    Unauthorized --> Revoked: refresh rejected with invalid_grant
+
+    Revoked --> NoSession: disconnect removed dropbox tokens
+    ValidKey --> NoSession: user clicks Disconnect
+    StaleKey --> NoSession: user clicks Disconnect
+```
+
+### Login round trip (sequence)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant App as App (browser)
+    participant SS as sessionStorage
+    participant LS as localStorage
+    participant Auth as dropbox.com oauth2 authorize
+    participant API as api.dropboxapi.com
+
+    U->>App: click Connect
+    App->>SS: write pkce_verifier + oauth_state
+    App->>Auth: GET authorize with client_id, response_type=code, redirect_uri, token_access_type=offline, state, code_challenge, code_challenge_method=S256
+    U->>Auth: sign in + Allow
+    Auth-->>App: redirect to app URL with code + state
+    App->>SS: read verifier + state, then delete both
+    App->>API: POST /oauth2/token (grant_type=authorization_code, code, client_id, code_verifier, redirect_uri)
+    API-->>App: access_token, refresh_token, expires_in
+    App->>LS: save accessToken, refreshToken, expiresAt
+    App->>App: history.replaceState strips code from URL
+    App->>API: POST /2/users/get_current_account with Bearer access token
+    API-->>App: name.display_name, email
+    App->>U: footer shows Connected as Name (email)
+```
+
+### On every app start / resume (`render()`)
+
+```mermaid
+flowchart TD
+    S(["start, or app becomes visible again"]) --> Q0{"URL has error= or code="}
+    Q0 -->|"error= present"| E0["strip query from URL"]
+    E0 --> ERR["show error message, tokens unchanged"]
+    Q0 -->|"code= present"| C0["strip query from URL"]
+    C0 --> Q1{"verifier present and state matches?"}
+    Q1 -->|no| ERR2["show 'Dropbox login state mismatch; start over.' (tokens unchanged)"]
+    Q1 -->|yes| EX["POST /oauth2/token: exchange code"]
+    EX --> Q2{"exchange ok and refresh token returned?"}
+    Q2 -->|no| ERR3["show error message (tokens unchanged)"]
+    Q2 -->|yes| SAVE["save tokens"]
+    Q0 -->|neither| Q3
+    SAVE --> Q3{"dropbox tokens present?"}
+    ERR --> Q3
+    ERR2 --> Q3
+    ERR3 --> Q3
+    Q3 -->|no| OUT1["show 'Not connected.' + Connect button"]
+    Q3 -->|yes| CALL["getCurrentAccount via rpc"]
+    CALL --> Q4{"request ok?"}
+    Q4 -->|yes| OUT2["show 'Connected as Name (email)' + Disconnect"]
+    Q4 -->|no| OUT3["show error message + Connect button"]
+```
+
+### Every API call (`rpc()`), including old keys
+
+```mermaid
+flowchart LR
+    R["rpc(route, args)"] --> T{"getAccessToken()"}
+    T -->|"more than 5 min left and not forced"| P1["POST /2/route with stored accessToken"]
+    T -->|"within 5 min, expired, or forced"| RF["POST /oauth2/token grant_type=refresh_token"]
+    RF -->|ok| P1
+    RF -->|"400 invalid_grant"| KILL["disconnect(): delete dropbox tokens"]
+    P1 --> C{"HTTP 401?"}
+    C -->|no| DONE["return JSON"]
+    C -->|yes| TAG{"body says expired_access_token or invalid_access_token?"}
+    TAG -->|no| FAIL["throw error, tokens untouched (e.g. missing_scope)"]
+    TAG -->|yes| T2["getAccessToken(force)"]
+    T2 --> P2["retry the same request once"]
+    P2 --> DONE
+    T2 -->|"400 invalid_grant"| KILL
+```
+
+### What happens in each state (code path)
+
+- **A / B** — `render()` calls `completeLogin()` (returns `false`, no `code` in URL), then `isConnected()` (no `dropbox:tokens`) → `showSignedOut(...)`.
+- **C** — the Connect click handler calls `authorizeUrl()`, which writes `dropbox:pkce_verifier` + `dropbox:oauth_state` to `sessionStorage` and `location.assign(...)`s to Dropbox.
+- **D** — on the return load, `render()` → `completeLogin()`: reads `code`/`state`, deletes the transient keys and **strips the query string with `history.replaceState` up front** (the callback URL is one-shot), validates `state`, POSTs the code + `code_verifier` to `/oauth2/token`, then `saveTokens(...)` (refuses if no `refresh_token` came back).
+- **E** — `render()` → `getCurrentAccount()` → `rpc()` → `getAccessToken()` returns the stored access token unchanged.
+- **F** — `getAccessToken()` sees `now ≥ expiresAt − 5 min` (or an empty stored refresh token, which is treated as revoked) → `refresh()` → POST `grant_type=refresh_token` → `saveTokens(...)` (keeps the old refresh token unless Dropbox returns a new one) → request proceeds.
+- **G** — `rpc()` gets a 401 whose body names `expired_access_token` / `invalid_access_token` → `getAccessToken(true)` forces one refresh → the same request is retried once. Any other 401 (e.g. `missing_scope`) is thrown as an error without touching tokens.
+- **H** — a refresh returns `400 invalid_grant` → `AuthRevokedError` → `getAccessToken()` calls `disconnect()` (deletes `dropbox:tokens`) → UI shows `Dropbox access was revoked; connect again.` + Connect.
+
+### Notes / quirks
+
+- **Old tokens are never deleted by the login round trip.** A failed callback (`error=`, state mismatch, rejected code) leaves `dropbox:tokens` exactly as it was; it only surfaces an error message.
+- **Tokens are deleted in exactly two places:** the Disconnect button, and `getAccessToken()` when Dropbox rejects a refresh with `400 invalid_grant` (or the stored refresh token is empty). A network failure during refresh does not clear tokens.
+- **The callback URL is one-shot.** `completeLogin()` strips `?code`/`?error` from the URL and deletes the `sessionStorage` verifier + state *before* any network call, so a failed or repeated `render()` cannot re-process the same code.
+- **`render()` runs on startup and on every `visibilitychange` → visible.** `completeLogin()` is single-flight and `render()` is serialized, so overlapping startup + visibility triggers share one exchange instead of racing.
+- **Only 401s whose body names `expired_access_token` / `invalid_access_token` trigger a forced refresh + retry.** Other 401s (e.g. `missing_scope`) fail fast without refreshing.
+- **A session is never saved without a refresh token.** If the code-exchange response lacks `refresh_token`, login fails with an error instead of storing an unrefreshable session (a previously stored empty-refresh-token session is treated as revoked).
+
 
 
 
