@@ -62,3 +62,11 @@ h1 {
 }
 ```
 
+## Mode switches: act mode is permission, not instruction
+
+**Applies to:** every task, all files.
+
+Switching from Plan mode to Act mode is NOT a go-ahead. Do NOT treat "the user approved switching to act mode" as approval to start executing a plan or to continue the previous conversation's plan. Act mode only means edits and commands are *allowed* — it does not mean any should begin.
+
+After a Plan -> Act switch, stop and wait. Do not run commands, edit files, commit, push, or otherwise start doing anything until the user sends an explicit instruction telling you what to do (for example: "go ahead", "do it", "make that change"). If it is unclear what they want next, ask a short question instead of acting.
+
