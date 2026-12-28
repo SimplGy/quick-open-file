@@ -9,6 +9,17 @@ Because it's a PWA, a key challenge and goal is durable storage for user data an
 - **Platform target:** iOS (Home Screen-installed PWA)
 - **Primary stack:** JavaScript/TypeScript, static frontend build
 
+## Dropbox setup
+
+The app is a public OAuth client (Authorization Code flow with PKCE). No client secret is ever needed or stored. In the [Dropbox App Console](https://www.dropbox.com/developers/apps):
+
+1. Create an app: **Scoped access**, **Full Dropbox**.
+2. **Permissions** tab: enable `account_info.read`, `files.metadata.read`, `files.content.read`.
+3. **Settings** tab: add redirect URIs `http://localhost:5173/` (dev) and `https://simplgy.github.io/quick-open-file/` (deployed).
+4. **Settings** tab: copy the **App key** into `.env` as `DROPBOX_APP_KEY=...` (gitignored).
+
+For the deployed GitHub Pages build, add the same value as a repository secret named `DROPBOX_APP_KEY` (Settings -> Secrets and variables -> Actions); `deploy.yml` passes it to `npm run build`.
+
 
 
 
