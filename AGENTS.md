@@ -30,5 +30,35 @@ main {
 }
 ```
 
-If you need the specificity of a descendant selector, write the full selector flat at the top level (for example, `body main { ... }`).
+If you need the specificity of a descendant selector, write the full selector flat at the top level (for example, `.sidebar .nav-item { ... }`).
+
+## CSS: use the minimum selector needed
+
+**Applies to:** stylesheets (`*.scss`, `*.css`) only.
+
+NEVER add redundant scoping. Use the shortest selector that unambiguously targets the element you intend to style. Do not prepend obvious ancestors like `body`, `html`, or wrapper elements, and do not add qualifiers that aren't needed.
+
+Do **not** do this:
+
+```scss
+body main {
+  display: grid;
+}
+
+body h1 {
+  color: $accent;
+}
+```
+
+Do this instead:
+
+```scss
+main {
+  display: grid;
+}
+
+h1 {
+  color: $accent;
+}
+```
 

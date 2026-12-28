@@ -6,12 +6,12 @@ body {
   font-family: $font-stack;
 }
 
-body main {
+main {
   display: grid;
   place-items: center;
   min-height: 100vh;
 }
 
-body h1 {
+h1 {
   color: $accent;
 }
