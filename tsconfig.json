@@ -6,6 +6,7 @@
     "lib": ["ES2022", "DOM"],
     "types": ["vite/client"],
     "strict": true,
+    "isolatedModules": true,
     "noEmit": true,
     "skipLibCheck": true
   },
