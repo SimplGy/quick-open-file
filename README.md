@@ -9,6 +9,27 @@ Because it's a PWA, a key challenge and goal is durable storage for user data an
 - **Platform target:** iOS (Home Screen-installed PWA)
 - **Primary stack:** JavaScript/TypeScript, static frontend build
 
+## Home screen icon (PWA metadata)
+
+The metadata lives in `src/index.html` plus a web app manifest at `src/public/manifest.webmanifest`:
+
+- **Manifest** — `name` `Quick Open File` / `short_name` `Quick Open` (the label iOS and Android put under the icon), `start_url`/`scope` `"."` and `id` `"./"` (all resolved relative to the manifest, so the GitHub Pages sub-path `/quick-open-file/` works), `display: "standalone"`, `background_color` `#ffffff` (the white `body` while the app launches) and `theme_color` `#0162f8` (the blue of the icon artwork; the same value is in `<meta name="theme-color">`).
+- **Icons** (`src/public/icons/`, all downscaled from the `assets/quick-doc.png` master, 1254x1254):
+
+  | File | Size | Used for |
+  |---|---|---|
+  | `icon-192.png` | 192x192 | manifest `purpose: "any"` — Chrome's installability minimum |
+  | `icon-512.png` | 512x512 | manifest `purpose: "any"` — install / launch splash |
+  | `icon-maskable-512.png` | 512x512 | manifest `purpose: "maskable"` — the artwork shrunk into the inner 80% safe zone with the border filled by extending the outer pixels, so Android's circle/squircle crop never cuts into the document |
+  | `apple-touch-icon.png` | 180x180 | `<link rel="apple-touch-icon">` — the iOS home screen icon |
+  | `favicon-32.png` | 32x32 | `<link rel="icon">` — browser tab |
+
+- Also in the head: `mobile-web-app-capable` / `apple-mobile-web-app-capable` (launch without browser chrome) and `apple-mobile-web-app-title` (`Quick Open`).
+
+`npm run icons` (`scripts/gen-icons.mjs`) regenerates the whole set from the master: zero dependencies (a small PNG decoder/resampler/encoder on Node's `zlib`, area-average downscale, plus the maskable padding). Replace `assets/quick-doc.png` with new artwork and re-run it if the icon changes; the PNGs are committed, so `npm run build` does not run it.
+
+**How they reach `dist/`:** Vite's root here is `src/`, so `src/public/` is Vite's `publicDir` and everything in it is copied to the build output unchanged (`dist/manifest.webmanifest`, `dist/icons/…`) — no bundling config beyond the existing `outDir: '../dist'`. In `src/index.html` the paths are written root-absolute (`/manifest.webmanifest`, `/icons/…`); because `base` is `'./'`, Vite rewrites them to relative (`./manifest.webmanifest`, `./icons/…`) in the build, which keeps them working under the `/quick-open-file/` sub-path. Paths inside the manifest (`icons/icon-192.png`) are relative to the manifest file itself.
+
 ## Major app screens
 
 There are three screens: the signed-out splash, the file view, and the file list. Everything auth-related that is not the connected state is a variant of screen 1. Each screen has its own module in `src/ui/screens/`, and `src/ui/main.ts` is the controller that decides which one is on screen.
