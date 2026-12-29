@@ -283,6 +283,7 @@ This app prioritizes a simple, flat key-value storage model rather than complex 
 
 - **Auth & session state:** Per-user Dropbox credentials (such as access and refresh tokens, plus any related OAuth metadata needed for renewal).
 - **Recent file index:** A bounded recency list mapping file IDs to metadata (such as names), sized around the last 10–30 opened files.
+- **Recent searches:** `search:history` — the last `MAX_SEARCH_HISTORY` (30) executed queries, newest first, JSON array of strings. Capped/evicted on every push (`src/data/search-history.ts`); a repeated query moves to the front instead of duplicating.
 - **Recent file contents cache:** Keyed directly by file ID (e.g., `file:<id>:content`), capped to a small working set such as the 2 most recently opened files.
 
 Even when a value holds structured JSON (like a recency list or cached file entry), the storage layer itself stays uniform: key in, value out, with explicit pruning when lists exceed their cap.
