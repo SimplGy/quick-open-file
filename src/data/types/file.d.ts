@@ -4,9 +4,10 @@
  * by `files/get_metadata`):
  *
  *   Dropbox FileMetadata        ->  FileRef
- *   id            ("id:...")    ->  id      durable identity, survives renames
- *   name                        ->  name    last path component, pretty-cased
- *   path_display  (nullable)    ->  path?   display path, only when Dropbox has one
+ *   id            ("id:...")    ->  id             durable identity, survives renames
+ *   name                        ->  name           last path component, pretty-cased
+ *   path_display  (nullable)    ->  path?          display path, only when Dropbox has one
+ *   (app-generated)             ->  lastUpdatedAt  when Dropbox last confirmed this file
  *
  * Deliberately dropped until something needs them: rev, size, content_hash,
  * client_modified / server_modified, sharing_info, ... The file's contents are
@@ -19,4 +20,13 @@ export interface FileRef {
   name: string;
   /** Display path from Dropbox's `path_display`, e.g. `/notes/todo.txt`. Optional: Dropbox leaves it null when the file is not mounted. */
   path?: string;
+  /**
+   * When this file was last checked with the Dropbox server: integer milliseconds
+   * since the Unix epoch (`Date.now()`), e.g. `1767225600000`. Not a Dropbox
+   * field — the app stamps it whenever it re-reads the file's metadata. Planned
+   * use: if it is too old, fetch the file from Dropbox again before trusting it.
+   * `0` means "never checked".
+   */
+  lastUpdatedAt: number;
 }
+

@@ -9,7 +9,8 @@
  * The file list screen shows this stack whenever there is no search query.
  *
  * Entries are `FileRef`s (`./types/file.d.ts`): the Dropbox file `id` is the
- * identity, `name` is the pretty file name, `path` is the optional display path.
+ * identity, `name` is the pretty file name, `path` is the optional display path,
+ * and `lastUpdatedAt` is the epoch-ms timestamp of the last server check.
  */
 import type { FileRef } from './types/file';
 
@@ -18,23 +19,28 @@ export const MAX_RECENT_FILES = 30;
 
 const RECENT_FILES_KEY = 'recent:files';
 
-/** Trimmed FileRef, or undefined when the entry is unusable (no id or no name). */
+/** Trimmed FileRef, or undefined when the entry is unusable (no id/name or no integer lastUpdatedAt). */
 function cleanFileRef(entry: unknown): FileRef | undefined {
   if (typeof entry !== 'object' || entry === null) return undefined;
-  const { id, name, path } = entry as Record<string, unknown>;
+  const { id, name, path, lastUpdatedAt } = entry as Record<string, unknown>;
   const cleanId = typeof id === 'string' ? id.trim() : '';
   const cleanName = typeof name === 'string' ? name.trim() : '';
   if (!cleanId || !cleanName) return undefined;
+  if (typeof lastUpdatedAt !== 'number' || !Number.isInteger(lastUpdatedAt) || lastUpdatedAt < 0) return undefined;
   const cleanPath = typeof path === 'string' ? path.trim() : '';
-  return cleanPath ? { id: cleanId, name: cleanName, path: cleanPath } : { id: cleanId, name: cleanName };
+  return cleanPath
+    ? { id: cleanId, name: cleanName, path: cleanPath, lastUpdatedAt }
+    : { id: cleanId, name: cleanName, lastUpdatedAt };
 }
 
 /**
  * Pure: push `file` onto the front of `files` and return a new array.
  * - trims id, name and path; an empty id or name changes nothing
+ * - `lastUpdatedAt` must be an integer millisecond timestamp (≥ 0); it is kept
+ *   exactly as given — the clock is the caller's business, not this function's
  * - a file already in the list (same Dropbox id) is moved to the front — with
- *   its name and path refreshed — never duplicated, so a rename or move keeps
- *   a single entry
+ *   its name, path and lastUpdatedAt refreshed — never duplicated, so a rename
+ *   or move keeps a single entry
  * - a blank/absent path is stored as no path at all
  * - anything past `limit` entries is evicted oldest-first
  */
