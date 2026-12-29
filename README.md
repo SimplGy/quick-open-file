@@ -17,7 +17,7 @@ There are three screens: the signed-out splash, the file view, and the file list
 |---|---|---|---|---|
 | 1 | Not logged in (splash) | `src/ui/screens/signed-out.ts` | Exactly one thing to do: connect Dropbox | built |
 | 2 | Main file view | `src/ui/screens/file-view.ts` | Read the text file you picked | skeleton (empty state + file text rendering); file loading not implemented yet |
-| 3 | File list | `src/ui/screens/file-list.ts` | Recently opened files, or the matching files while searching | recents wired; search API built (results logged to console, not yet shown in the list) |
+| 3 | File list | `src/ui/screens/file-list.ts` | Search results (while searching) over recently opened files | search + recents sections wired; opening a file body not implemented yet |
 
 ### 1. Not logged in (splash screen)
 
@@ -34,19 +34,19 @@ Shown once you have picked a file to view (from the file list, or from a search 
 
 - **Main area:** the text contents of the picked file, full width and scrollable (`showFileView({ file, text })` renders a header — the file's display path, or its pretty name when it has no path — plus `<pre>` text into `<main id="screen">`; with no file open it shows the `No file open.` empty state). Nothing loads files from Dropbox yet.
 - **Persistent bottom stack** (always visible while signed in, fixed to the bottom so it sits below the main area):
-  1. **Search bar** — a `<search>` landmark with one big input (`placeholder="Search"`), `autocomplete="off"`, `autocorrect="off"`, `autocapitalize="off"`, `spellcheck="false"`. No suggestions and no corrections: the query can be anything the user types. Submitting it (Enter) records the query in the recent searches (`search:history`) and asks Dropbox `files/search_v2` for **filename matches only** (`options: { filename_only: true, max_results: 10 }`, `src/data/dropbox/search.ts`). `searchFiles()` returns `{ files, raw }` — the API's file matches as `FileRef[]` plus Dropbox's untouched response — and for now `main.ts` logs both to the console; feeding the files into the file list / file view is the next step.
+  1. **Search bar** — a `<search>` landmark with one big input (`placeholder="Search"`), `autocomplete="off"`, `autocorrect="off"`, `autocapitalize="off"`, `spellcheck="false"`. No suggestions and no corrections: the query can be anything the user types. Submitting it (Enter) records the query in the recent searches (`search:history`), asks Dropbox `files/search_v2` for **filename matches only** (`options: { filename_only: true, max_results: 10 }`, `src/data/dropbox/search.ts`), and shows the matches in the file list's "Search results" section (`searchFiles()` returns `{ files, raw }`; both are still logged to the console). Submitting an empty query clears the active search.
   2. **Status line** — one tiny muted line, left-aligned: `Connected as <Name> (Disconnect)`, with `Disconnect` styled as an underlined link. `#status` holds just the name text; the parentheses are CSS around the link button.
 - **Disconnect** in the status line clears the session and returns to screen 1.
 
 ### 3. File list
 
-The signed-in home screen: one list, two sources.
+The signed-in home screen: two stacked sections.
 
-- **No search:** the recently opened files, newest first — a stack of the last `MAX_RECENT_FILES` (30) opened files in `localStorage` under `recent:files` (`src/data/recent-files.ts`; the Dropbox file id is the identity, so reopening a file moves it to the front instead of duplicating it). So the list almost always has something in it; the empty state (`No files yet.`) is only seen before the first file is opened.
-- **While searching:** the files matching the query — including the disambiguation case where the search matches more than one file and the user has to pick which one they meant. Zero matches shows `No matches.` in the same area. One match skips the list and opens the file view directly.
-- **Main area:** one tappable row per file (its pretty `name` in bold, plus its display `path` underneath when Dropbox gave one); tapping a row opens that file in the file view (screen 2). Match highlighting is a later refinement.
-- The search bar and status line stay pinned in the footer, so the query can be edited without leaving the screen.
-- Skeleton: `showFileList({ entries, onPick, emptyMessage })` renders the rows (each a button calling `onPick(file)`) or the empty state. Each entry is a `FileRef` (`src/data/types/file.d.ts`): Dropbox file `id`, pretty `name`, optional `path`, and `lastUpdatedAt` (integer epoch ms of the last server check — `0` means never checked). The search API (`searchFiles`, `files/search_v2`, filename-only) is built but its results are only logged to the console so far; opening a row's file body is a TODO.
+- **"Search results" (top, only while a search is active):** shown after a query is submitted; with no search this whole section is not rendered at all. Each row shows the matching file's `name`; tapping one opens that file in the file view (screen 2). A search with zero matches shows `No results.` under the heading.
+- **"Recent files" (below):** the recently opened files, newest first — a stack of the last `MAX_RECENT_FILES` (30) opened files in `localStorage` under `recent:files` (`src/data/recent-files.ts`; the Dropbox file id is the identity, so reopening a file moves it to the front instead of duplicating it). The whole section is left out when there are no recent files (a fresh install before any file has been opened) — so on that first run the screen has no sections at all.
+- **Rows:** one tappable button per file showing its name (`file.name`); the path and match highlighting are later refinements.
+- The search bar and status line stay pinned in the footer, so the query can be edited without leaving the screen; submitting an empty query clears the active search, leaving only the recent-files section.
+- `showFileList({ search, recent, onPick })`: `search` is the active query's `FileRef[]` or `null` (no search section), `recent` is the recent-files stack (section omitted when empty), `onPick(file)` fires on tap. Entries are `FileRef`s (`src/data/types/file.d.ts`): Dropbox file `id`, pretty `name`, optional `path`, and `lastUpdatedAt` (integer epoch ms of the last server check — `0` means never checked). Opening a row's file body is still a TODO.
 
 ### Screen flow
 
@@ -54,11 +54,10 @@ The signed-in home screen: one list, two sources.
 flowchart LR
     Splash["1. Not logged in (splash)"]
     File["2. Main file view"]
-    List["3. File list (recent files / search matches)"]
+    List["3. File list (search results over recent files)"]
 
     Splash -->|"Connect Dropbox + Allow"| List
-    List -->|"search: 1 match"| File
-    List -->|"search: more than 1 match (list shows the matches)"| List
+    List -->|"search (matches appear in the search-results section)"| List
     List -->|"tap a file"| File
     File -->|"Disconnect"| Splash
     List -->|"Disconnect"| Splash

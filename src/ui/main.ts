@@ -1,5 +1,6 @@
 import './styles.scss';
 import type { Account } from '../data/types/dropbox';
+import type { FileRef } from '../data/types/file';
 import { disconnect } from '../data/dropbox/auth';
 import { errorMessage, resolveConnection } from '../data/dropbox/connection';
 import { searchFiles } from '../data/dropbox/search';
@@ -20,10 +21,14 @@ const disconnectButton = el('#disconnect');
 const searchBar = el('#search');
 const searchInput = el<HTMLInputElement>('#search-input');
 
-/** Signed-in home: the file list of recently opened files (a search replaces the list with its matches). */
-function showRecentFiles(): void {
+/** Results of the search the user last submitted; `null` when no search is active. */
+let activeSearch: FileRef[] | null = null;
+
+/** Signed-in home: the file list — search results (while searching) over recent files. */
+function showFiles(): void {
   showFileList({
-    entries: loadRecentFiles(),
+    search: activeSearch,
+    recent: loadRecentFiles(),
     onPick: (file) => {
       // TODO(open): fetch the file body from Dropbox, then showFileView({ file, text }).
       recordOpenedFile(file);
@@ -39,11 +44,12 @@ function showConnected(account: Account): void {
   connectButton.hidden = true;
   disconnectButton.hidden = false;
   searchBar.hidden = false;
-  showRecentFiles();
+  showFiles();
 }
 
 /** Back to the splash, clearing whatever signed-in screen was showing. */
 function showSplash(message: string): void {
+  activeSearch = null;
   hideFileView();
   hideFileList();
   showSignedOut(message);
@@ -75,26 +81,30 @@ disconnectButton.addEventListener('click', () => {
   showSplash('Not Connected.');
 });
 
-// TODO(search-ui): feed the results into the screens instead of logging them —
-//   exactly 1 match   -> showFileView(file) (once the file body can be loaded)
-//   more than 1 match -> showFileList({ entries: files, onPick: ..., emptyMessage: 'No matches.' })
-//   no matches        -> showFileList({ entries: [], onPick: ..., emptyMessage: 'No matches.' })
-//   cleared query     -> showRecentFiles()  (the list goes back to recently opened files)
+// TODO(search-ui): when the file body can be loaded, a search that matches
+// exactly one file can jump straight to showFileView(file) instead of listing it.
 
 /**
  * A submitted search: remember it in the recent searches (newest first, capped
- * at 30) and ask Dropbox for filename matches. Both the mapped results and
- * Dropbox's raw response are logged for now — the screens get the files in the
- * next step.
+ * at 30), ask Dropbox for filename matches, and show them in the file list's
+ * search-results section. Mapping results and Dropbox's raw response are still
+ * logged to the console. Submitting an empty query clears the search, so the
+ * screen goes back to recent files only.
  */
 async function runSearch(rawQuery: string): Promise<void> {
   const query = rawQuery.trim();
-  if (!query) return;
+  if (!query) {
+    activeSearch = null;
+    showFiles();
+    return;
+  }
   recordSearch(query);
   try {
     const { files, raw } = await searchFiles(query);
     console.log(`search "${query}": ${files.length} file(s)`, files);
     console.log(`search "${query}": Dropbox raw response`, raw);
+    activeSearch = files;
+    showFiles();
   } catch (error) {
     console.error(`search "${query}" failed:`, errorMessage(error));
   }
