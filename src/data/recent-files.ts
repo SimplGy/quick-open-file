@@ -7,43 +7,46 @@
  * persisted as JSON in localStorage, the longest-lived storage the app has.
  * `pushRecentFile()` is pure so the recency/cap rules can be tested directly.
  * The file list screen shows this stack whenever there is no search query.
+ *
+ * Entries are `FileRef`s (`./types/file.d.ts`): the Dropbox file `id` is the
+ * identity, `name` is the pretty file name, `path` is the optional display path.
  */
+import type { FileRef } from './types/file';
 
 /** How many recently opened files are kept. Anything older is evicted. */
 export const MAX_RECENT_FILES = 30;
 
 const RECENT_FILES_KEY = 'recent:files';
 
-export interface RecentFile {
-  /** File name, e.g. todo.txt. */
-  name: string;
-  /** Full Dropbox path, e.g. /notes/2026/todo.txt. Identity of the entry. */
-  path: string;
-}
-
-function isRecentFile(entry: unknown): entry is RecentFile {
-  if (typeof entry !== 'object' || entry === null) return false;
-  const { name, path } = entry as Partial<RecentFile>;
-  return typeof name === 'string' && typeof path === 'string' && path !== '';
+/** Trimmed FileRef, or undefined when the entry is unusable (no id or no name). */
+function cleanFileRef(entry: unknown): FileRef | undefined {
+  if (typeof entry !== 'object' || entry === null) return undefined;
+  const { id, name, path } = entry as Record<string, unknown>;
+  const cleanId = typeof id === 'string' ? id.trim() : '';
+  const cleanName = typeof name === 'string' ? name.trim() : '';
+  if (!cleanId || !cleanName) return undefined;
+  const cleanPath = typeof path === 'string' ? path.trim() : '';
+  return cleanPath ? { id: cleanId, name: cleanName, path: cleanPath } : { id: cleanId, name: cleanName };
 }
 
 /**
  * Pure: push `file` onto the front of `files` and return a new array.
- * - trims name and path; an empty path changes nothing
- * - a file already in the list (same path) is moved to the front — with its
- *   name refreshed — never duplicated
+ * - trims id, name and path; an empty id or name changes nothing
+ * - a file already in the list (same Dropbox id) is moved to the front — with
+ *   its name and path refreshed — never duplicated, so a rename or move keeps
+ *   a single entry
+ * - a blank/absent path is stored as no path at all
  * - anything past `limit` entries is evicted oldest-first
  */
-export function pushRecentFile(files: readonly RecentFile[], file: RecentFile, limit = MAX_RECENT_FILES): RecentFile[] {
-  const path = file.path.trim();
-  if (!path) return [...files];
-  const entry: RecentFile = { name: file.name.trim(), path };
-  const withoutRepeat = files.filter((existing) => existing.path !== path);
+export function pushRecentFile(files: readonly FileRef[], file: FileRef, limit = MAX_RECENT_FILES): FileRef[] {
+  const entry = cleanFileRef(file);
+  if (!entry) return [...files];
+  const withoutRepeat = files.filter((existing) => existing.id !== entry.id);
   return [entry, ...withoutRepeat].slice(0, limit);
 }
 
 /** The stored recent files, newest first. Absent/corrupt storage reads as empty. */
-export function loadRecentFiles(): RecentFile[] {
+export function loadRecentFiles(): FileRef[] {
   const raw = localStorage.getItem(RECENT_FILES_KEY);
   if (!raw) return [];
   let parsed: unknown;
@@ -53,21 +56,27 @@ export function loadRecentFiles(): RecentFile[] {
     return [];
   }
   if (!Array.isArray(parsed)) return [];
-  return parsed.filter(isRecentFile).slice(0, MAX_RECENT_FILES);
+  const files: FileRef[] = [];
+  for (const entry of parsed) {
+    const ref = cleanFileRef(entry);
+    if (ref) files.push(ref);
+  }
+  return files.slice(0, MAX_RECENT_FILES);
 }
 
-function saveRecentFiles(files: RecentFile[]): void {
+function saveRecentFiles(files: FileRef[]): void {
   localStorage.setItem(RECENT_FILES_KEY, JSON.stringify(files));
 }
 
 /**
  * Record an opened file: push it onto the front of the stored stack, evict
- * beyond MAX_RECENT_FILES, persist, and return the new list. An empty path is
- * ignored and never touches storage.
+ * beyond MAX_RECENT_FILES, persist, and return the new list. An entry without
+ * an id or name is ignored and never touches storage.
  */
-export function recordOpenedFile(file: RecentFile): RecentFile[] {
-  if (!file.path.trim()) return loadRecentFiles();
+export function recordOpenedFile(file: FileRef): FileRef[] {
+  if (!cleanFileRef(file)) return loadRecentFiles();
   const files = pushRecentFile(loadRecentFiles(), file);
   saveRecentFiles(files);
   return files;
 }
+

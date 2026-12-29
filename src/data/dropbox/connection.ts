@@ -1,11 +1,6 @@
-import { getCurrentAccount, type Account } from './api';
+import { getCurrentAccount } from './api';
 import { appKey, completeLogin, isConnected } from './auth';
-
-export type ConnectionState =
-  | { status: 'no-app-key' }
-  | { status: 'signed-out' }
-  | { status: 'connected'; account: Account }
-  | { status: 'error'; message: string };
+import type { Account, ConnectionState } from '../types/dropbox';
 
 export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);

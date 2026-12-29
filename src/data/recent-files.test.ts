@@ -1,17 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { stubStorage } from '../../tests/mocks/globals';
-import {
-  MAX_RECENT_FILES,
-  loadRecentFiles,
-  pushRecentFile,
-  recordOpenedFile,
-  type RecentFile,
-} from './recent-files';
+import type { FileRef } from './types/file';
+import { MAX_RECENT_FILES, loadRecentFiles, pushRecentFile, recordOpenedFile } from './recent-files';
 
 const KEY = 'recent:files';
 const stored = () => JSON.parse(localStorage.getItem(KEY) ?? 'null');
-const file = (name: string, path = `/notes/${name}`): RecentFile => ({ name, path });
-/** `count` distinct entries, newest first. */
+/** A FileRef whose Dropbox id is derived from its name, with `/notes/<name>` as path unless given. */
+const file = (name: string, path: string = `/notes/${name}`): FileRef => ({ id: `id:${name}`, name, path });
+/** `count` distinct files, newest first. */
 const files = (count: number, prefix = 'file') =>
   Array.from({ length: count }, (_, index) => file(`${prefix}${index + 1}.txt`));
 
@@ -21,16 +17,24 @@ describe('pushRecentFile(): the pure recent-files reducer', () => {
     expect(pushRecentFile([], file('first.txt'))).toEqual([file('first.txt')]);
   });
 
-  it('trims the name and path before keeping them', () => {
-    expect(pushRecentFile([], { name: '  todo.txt ', path: '  /notes/todo.txt  ' })).toEqual([
-      file('todo.txt', '/notes/todo.txt'),
+  it('trims the id, name and path before keeping them', () => {
+    expect(pushRecentFile([], { id: ' id:ABC ', name: '  todo.txt ', path: '  /notes/todo.txt  ' })).toEqual([
+      { id: 'id:ABC', name: 'todo.txt', path: '/notes/todo.txt' },
     ]);
   });
 
-  it('ignores a file with an empty path', () => {
+  it('drops a blank or missing path instead of storing one', () => {
+    expect(pushRecentFile([], { id: 'id:1', name: 'todo.txt' })).toEqual([{ id: 'id:1', name: 'todo.txt' }]);
+    expect(pushRecentFile([], { id: 'id:1', name: 'todo.txt', path: '   ' })).toEqual([{ id: 'id:1', name: 'todo.txt' }]);
+    expect('path' in pushRecentFile([], { id: 'id:1', name: 'todo.txt', path: '' })[0]).toBe(false);
+  });
+
+  it('ignores a file with an empty id or an empty name', () => {
     const recent = [file('b.txt'), file('a.txt')];
-    expect(pushRecentFile(recent, { name: 'x.txt', path: '' })).toEqual([file('b.txt'), file('a.txt')]);
-    expect(pushRecentFile(recent, { name: 'x.txt', path: '   ' })).toEqual([file('b.txt'), file('a.txt')]);
+    expect(pushRecentFile(recent, { id: '', name: 'x.txt' })).toEqual(recent);
+    expect(pushRecentFile(recent, { id: '   ', name: 'x.txt' })).toEqual(recent);
+    expect(pushRecentFile(recent, { id: 'id:x', name: '' })).toEqual(recent);
+    expect(pushRecentFile(recent, { id: 'id:x', name: '  ' })).toEqual(recent);
   });
 
   it('does not mutate the array it is given', () => {
@@ -45,17 +49,17 @@ describe('pushRecentFile(): the pure recent-files reducer', () => {
     expect(pushRecentFile(recent, file('a.txt'))).toEqual([file('a.txt'), file('c.txt'), file('b.txt')]);
   });
 
-  it('treats the path as the identity and refreshes the name on reopen', () => {
-    const recent = [file('old-name.txt', '/notes/todo.txt')];
-    expect(pushRecentFile(recent, file('todo.txt', '/notes/todo.txt'))).toEqual([file('todo.txt', '/notes/todo.txt')]);
+  it('keeps one entry per Dropbox id and refreshes name + path on reopen (rename/move)', () => {
+    const recent = [file('old-name.txt')];
+    expect(pushRecentFile(recent, { id: 'id:old-name.txt', name: 'new-name.txt', path: '/archive/new-name.txt' })).toEqual([
+      { id: 'id:old-name.txt', name: 'new-name.txt', path: '/archive/new-name.txt' },
+    ]);
   });
 
-  it('keeps same-named files in different folders apart', () => {
-    const recent = [file('todo.txt', '/work/todo.txt')];
-    expect(pushRecentFile(recent, file('todo.txt', '/notes/todo.txt'))).toEqual([
-      file('todo.txt', '/notes/todo.txt'),
-      file('todo.txt', '/work/todo.txt'),
-    ]);
+  it('keeps files that share a name and path apart when their ids differ', () => {
+    const recent = [file('todo.txt')];
+    const replacement: FileRef = { id: 'id:recreated', name: 'todo.txt', path: '/notes/todo.txt' };
+    expect(pushRecentFile(recent, replacement)).toEqual([replacement, file('todo.txt')]);
   });
 
   it('caps the list at the default limit, evicting the oldest', () => {
@@ -70,7 +74,7 @@ describe('pushRecentFile(): the pure recent-files reducer', () => {
   });
 
   it('keeps only the 30 most recent after many opens', () => {
-    let recent: RecentFile[] = [];
+    let recent: FileRef[] = [];
     for (let i = 1; i <= 100; i++) recent = pushRecentFile(recent, file(`f${i}.txt`));
     expect(recent).toHaveLength(MAX_RECENT_FILES);
     expect(recent[0]).toEqual(file('f100.txt'));
@@ -116,9 +120,14 @@ describe('recordOpenedFile() / loadRecentFiles(): persisted recent files', () =>
     expect(recordOpenedFile(file('two.txt'))).toEqual([file('two.txt'), file('one.txt')]);
   });
 
-  it('persists the trimmed name and path', () => {
-    recordOpenedFile({ name: ' todo.txt ', path: ' /notes/todo.txt ' });
-    expect(stored()).toEqual([file('todo.txt', '/notes/todo.txt')]);
+  it('persists the trimmed id, name and path', () => {
+    recordOpenedFile({ id: ' id:ABC ', name: ' todo.txt ', path: ' /notes/todo.txt ' });
+    expect(stored()).toEqual([{ id: 'id:ABC', name: 'todo.txt', path: '/notes/todo.txt' }]);
+  });
+
+  it('persists a file that has no path', () => {
+    recordOpenedFile({ id: 'id:1', name: 'todo.txt' });
+    expect(stored()).toEqual([{ id: 'id:1', name: 'todo.txt' }]);
   });
 
   it('never stores more than 30 files', () => {
@@ -130,28 +139,31 @@ describe('recordOpenedFile() / loadRecentFiles(): persisted recent files', () =>
     expect(stored()).toHaveLength(MAX_RECENT_FILES);
   });
 
-  it('promotes a reopened file instead of storing it twice', () => {
+  it('promotes a reopened file instead of storing it twice, even after a rename', () => {
     recordOpenedFile(file('docs.txt'));
     recordOpenedFile(file('notes.txt'));
-    recordOpenedFile(file('docs.txt'));
-    expect(loadRecentFiles()).toEqual([file('docs.txt'), file('notes.txt')]);
+    recordOpenedFile({ id: 'id:docs.txt', name: 'docs-renamed.txt', path: '/notes/docs-renamed.txt' });
+    expect(loadRecentFiles()).toEqual([
+      { id: 'id:docs.txt', name: 'docs-renamed.txt', path: '/notes/docs-renamed.txt' },
+      file('notes.txt'),
+    ]);
   });
 
-  it('does not record an empty path', () => {
+  it('does not record an entry without an id or name', () => {
     recordOpenedFile(file('kept.txt'));
-    expect(recordOpenedFile({ name: 'x.txt', path: '' })).toEqual([file('kept.txt')]);
-    expect(recordOpenedFile({ name: 'x.txt', path: '   ' })).toEqual([file('kept.txt')]);
+    expect(recordOpenedFile({ id: '', name: 'x.txt' })).toEqual([file('kept.txt')]);
+    expect(recordOpenedFile({ id: 'id:x', name: '   ' })).toEqual([file('kept.txt')]);
     expect(stored()).toEqual([file('kept.txt')]);
   });
 
-  it('does not write anything for an empty path when storage is empty', () => {
-    recordOpenedFile({ name: 'x.txt', path: '  ' });
+  it('does not write anything for an unusable entry when storage is empty', () => {
+    recordOpenedFile({ id: '', name: 'x.txt' });
     expect(localStorage.getItem(KEY)).toBeNull();
   });
 
   it.each([
     ['invalid JSON', 'not json at all'],
-    ['not an array', JSON.stringify({ files: [{ name: 'a.txt', path: '/a.txt' }] })],
+    ['not an array', JSON.stringify({ files: [{ id: 'id:a', name: 'a.txt' }] })],
     ['a JSON number', '42'],
     ['a JSON string', JSON.stringify('todo.txt')],
   ])('reads a corrupted stored value as empty (%s)', (_label, raw) => {
@@ -159,21 +171,28 @@ describe('recordOpenedFile() / loadRecentFiles(): persisted recent files', () =>
     expect(loadRecentFiles()).toEqual([]);
   });
 
-  it('drops entries that are not { name, path } with a non-empty path', () => {
+  it('drops unusable entries (including the old name+path shape without an id)', () => {
     localStorage.setItem(
       KEY,
       JSON.stringify([
-        { name: 'ok.txt', path: '/ok.txt' },
-        { name: 'no-path.txt', path: '' },
-        { name: 'no-name.txt' },
-        { path: '/nameless.txt' },
-        { name: 42, path: '/number.txt' },
+        { id: 'id:ok', name: 'ok.txt', path: '/ok.txt' },
+        { name: 'legacy.txt', path: '/legacy.txt' },
+        { id: '', name: 'no-id.txt', path: '/no-id.txt' },
+        { id: 'id:no-name' },
+        { id: 42, name: 'number-id.txt', path: '/number-id.txt' },
         null,
         'string entry',
-        { name: 'also-ok.txt', path: '/also-ok.txt' },
+        { id: 'id:no-path', name: 'no-path.txt', path: '' },
+        { id: 'id:weird-path', name: 'weird.txt', path: 42 },
+        { id: 'id:also-ok', name: 'also-ok.txt', path: '/also-ok.txt' },
       ]),
     );
-    expect(loadRecentFiles()).toEqual([file('ok.txt', '/ok.txt'), file('also-ok.txt', '/also-ok.txt')]);
+    expect(loadRecentFiles()).toEqual([
+      { id: 'id:ok', name: 'ok.txt', path: '/ok.txt' },
+      { id: 'id:no-path', name: 'no-path.txt' },
+      { id: 'id:weird-path', name: 'weird.txt' },
+      { id: 'id:also-ok', name: 'also-ok.txt', path: '/also-ok.txt' },
+    ]);
   });
 
   it('caps a hand-widened stored array at the limit', () => {

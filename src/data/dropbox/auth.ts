@@ -1,4 +1,5 @@
 import { randomString, s256Challenge } from './pkce';
+import type { TokenSet } from '../types/dropbox';
 
 /**
  * Dropbox OAuth 2.0 — Authorization Code flow with PKCE for a public client.
@@ -31,12 +32,6 @@ const TOKENS_KEY = 'dropbox:tokens';
 const SECONDS = 1000;
 const MINUTES = 60 * SECONDS;
 const EXPIRY_BUFFER_MS = 5 * MINUTES;
-
-export interface TokenSet {
-  accessToken: string;
-  refreshToken: string;
-  expiresAt: number;
-}
 
 interface TokenResponse {
   access_token: string;

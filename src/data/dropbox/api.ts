@@ -1,14 +1,7 @@
 import { getAccessToken } from './auth';
+import type { Account } from '../types/dropbox';
 
 const API_BASE_URL = 'https://api.dropboxapi.com/2';
-
-export interface Account {
-  account_id: string;
-  email: string;
-  name: {
-    display_name: string;
-  };
-}
 
 function post(route: string, args: unknown, token: string): Promise<Response> {
   return fetch(`${API_BASE_URL}/${route}`, {

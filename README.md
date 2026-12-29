@@ -32,7 +32,7 @@ Shown whenever there is no `dropbox:tokens` session — the `signed-out`, `no-ap
 
 Shown once you have picked a file to view (from the file list, or from a search that matched exactly one file).
 
-- **Main area:** the text contents of the picked file, full width and scrollable (`showFileView(file)` renders a path header + `<pre>` text into `<main id="screen">`; with no file open it shows the `No file open.` empty state). Nothing loads files from Dropbox yet.
+- **Main area:** the text contents of the picked file, full width and scrollable (`showFileView({ file, text })` renders a header — the file's display path, or its pretty name when it has no path — plus `<pre>` text into `<main id="screen">`; with no file open it shows the `No file open.` empty state). Nothing loads files from Dropbox yet.
 - **Persistent bottom stack** (always visible while signed in, fixed to the bottom so it sits below the main area):
   1. **Search bar** — a `<search>` landmark with one big input (`placeholder="Search"`), `autocomplete="off"`, `autocorrect="off"`, `autocapitalize="off"`, `spellcheck="false"`. No suggestions and no corrections: the query can be anything the user types. Submitting it will hit Dropbox's `files/search_v2` metadata API (not wired up yet).
   2. **Status line** — one tiny muted line, left-aligned: `Connected as <Name> (Disconnect)`, with `Disconnect` styled as an underlined link. `#status` holds just the name text; the parentheses are CSS around the link button.
@@ -42,11 +42,11 @@ Shown once you have picked a file to view (from the file list, or from a search 
 
 The signed-in home screen: one list, two sources.
 
-- **No search:** the recently opened files, newest first — a stack of the last `MAX_RECENT_FILES` (30) opened files in `localStorage` under `recent:files` (`src/data/recent-files.ts`; reopening a file moves it to the front instead of duplicating it). So the list almost always has something in it; the empty state (`No files yet.`) is only seen before the first file is opened.
+- **No search:** the recently opened files, newest first — a stack of the last `MAX_RECENT_FILES` (30) opened files in `localStorage` under `recent:files` (`src/data/recent-files.ts`; the Dropbox file id is the identity, so reopening a file moves it to the front instead of duplicating it). So the list almost always has something in it; the empty state (`No files yet.`) is only seen before the first file is opened.
 - **While searching:** the files matching the query — including the disambiguation case where the search matches more than one file and the user has to pick which one they meant. Zero matches shows `No matches.` in the same area. One match skips the list and opens the file view directly.
-- **Main area:** one tappable row per file (bold file name + muted path); tapping a row opens that file in the file view (screen 2). Match highlighting is a later refinement.
+- **Main area:** one tappable row per file (its pretty `name` in bold, plus its display `path` underneath when Dropbox gave one); tapping a row opens that file in the file view (screen 2). Match highlighting is a later refinement.
 - The search bar and status line stay pinned in the footer, so the query can be edited without leaving the screen.
-- Skeleton: `showFileList({ entries, onPick, emptyMessage })` renders the rows (each a button calling `onPick(entry)`) or the empty state. Nothing queries Dropbox `files/search_v2` yet, and opening a row's file body is a TODO.
+- Skeleton: `showFileList({ entries, onPick, emptyMessage })` renders the rows (each a button calling `onPick(file)`) or the empty state. Each entry is a `FileRef` (`src/data/types/file.d.ts`): Dropbox file `id`, pretty `name`, optional `path` — the subset of Dropbox's `files.FileMetadata` (as returned inside `files/search_v2` matches) the app cares about. Nothing queries Dropbox `files/search_v2` yet, and opening a row's file body is a TODO.
 
 ### Screen flow
 
@@ -289,10 +289,12 @@ This app prioritizes a simple, flat key-value storage model rather than complex 
 - **Auth & session state:** Per-user Dropbox credentials (such as access and refresh tokens, plus any related OAuth metadata needed for renewal).
 - **Recent file index:** A bounded recency list mapping file IDs to metadata (such as names), sized around the last 10–30 opened files.
 - **Recent searches:** `search:history` — the last `MAX_SEARCH_HISTORY` (30) executed queries, newest first, JSON array of strings. Capped/evicted on every push (`src/data/search-history.ts`, tested by the co-located `src/data/search-history.test.ts`); a repeated query moves to the front instead of duplicating.
-- **Recent files:** `recent:files` — the last `MAX_RECENT_FILES` (30) opened files, newest first, JSON array of `{ name, path }`. Capped/evicted on every open (`src/data/recent-files.ts`, tested by the co-located `src/data/recent-files.test.ts`); the path is the identity, so reopening a file moves it to the front instead of duplicating it. This is what the file list shows when there is no search.
+- **Recent files:** `recent:files` — the last `MAX_RECENT_FILES` (30) opened files, newest first, JSON array of `{ id, name, path? }` (a `FileRef` from `src/data/types/file.d.ts`: Dropbox file id, pretty file name, optional display path). Capped/evicted on every open (`src/data/recent-files.ts`, tested by the co-located `src/data/recent-files.test.ts`); the Dropbox `id` is the identity, so reopening a file moves it to the front instead of duplicating it, and a rename or move refreshes the single entry's name and path. This is what the file list shows when there is no search.
 - **Recent file contents cache:** Keyed directly by file ID (e.g., `file:<id>:content`), capped to a small working set such as the 2 most recently opened files.
 
 Even when a value holds structured JSON (like a recency list or cached file entry), the storage layer itself stays uniform: key in, value out, with explicit pruning when lists exceed their cap.
+
+The shapes of those values live in `src/data/types/` as declaration files: `file.d.ts` (`FileRef` — Dropbox `id`, pretty `name`, optional `path`) and `dropbox.d.ts` (`Account`, `TokenSet`, `ConnectionState`). Every consumer pulls them in with `import type`, so the type files emit no runtime code.
 
 - **Security note:** Keep OAuth tokens isolated from general app caches, avoid committing secrets, and treat cached file contents as a convenience cache that can always be re-fetched from Dropbox.
 

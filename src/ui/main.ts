@@ -1,5 +1,5 @@
 import './styles.scss';
-import type { Account } from '../data/dropbox/api';
+import type { Account } from '../data/types/dropbox';
 import { disconnect } from '../data/dropbox/auth';
 import { resolveConnection } from '../data/dropbox/connection';
 import { loadRecentFiles, recordOpenedFile } from '../data/recent-files';
@@ -21,10 +21,10 @@ const searchBar = el('#search');
 function showRecentFiles(): void {
   showFileList({
     entries: loadRecentFiles(),
-    onPick: (entry) => {
-      // TODO(open): fetch the file body from Dropbox, then showFileView({ path, text }).
-      recordOpenedFile(entry);
-      showFileView({ path: entry.path, text: '' });
+    onPick: (file) => {
+      // TODO(open): fetch the file body from Dropbox, then showFileView({ file, text }).
+      recordOpenedFile(file);
+      showFileView({ file, text: '' });
     },
   });
 }
