@@ -87,6 +87,8 @@ export interface RecordedCall {
   method: string;
   contentType: string | null;
   authorization: string | null;
+  /** The `Dropbox-API-Arg` header for download-style routes (files/download). */
+  dropboxApiArg: string | null;
   /** Parsed form body for application/x-www-form-urlencoded requests (token endpoint). */
   form: URLSearchParams | null;
   rawBody: string | null;
@@ -110,6 +112,7 @@ export function mockDropboxFetch(handler: DropboxHandler) {
       method: init?.method ?? 'GET',
       contentType: headers['Content-Type'] ?? null,
       authorization: headers.Authorization ?? null,
+      dropboxApiArg: headers['Dropbox-API-Arg'] ?? null,
       form: rawBody && String(headers['Content-Type']).includes('application/x-www-form-urlencoded')
         ? new URLSearchParams(rawBody)
         : null,

@@ -14,18 +14,21 @@ import { make, screenRoot } from '../dom';
 export interface OpenFile {
   /** The file that was opened (Dropbox id, pretty name, optional display path). */
   file: FileRef;
-  /** The file's text. */
-  text: string;
+  /** The file's text, once loaded from Dropbox. */
+  text?: string;
+  /** A one-line notice shown instead of the body (e.g. "Loading…" or a load error). */
+  notice?: string;
 }
 
-/** Show a file, or the empty state when nothing has been opened yet. */
+/** Show a file (its text, or a notice while loading / on error), or the empty state when nothing is open. */
 export function showFileView(open?: OpenFile): void {
   if (!open) {
     screenRoot().replaceChildren(make('p', 'screen-empty', 'No file open.'));
     return;
   }
   const article = make('article', 'file-view');
-  article.append(make('h1', 'file-path', open.file.path ?? open.file.name), make('pre', 'file-text', open.text));
+  article.append(make('h1', 'file-path', open.file.path ?? open.file.name));
+  article.append(open.notice === undefined ? make('pre', 'file-text', open.text ?? '') : make('p', 'file-notice', open.notice));
   screenRoot().replaceChildren(article);
 }
 

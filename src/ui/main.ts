@@ -1,6 +1,7 @@
 import './styles.scss';
 import type { Account } from '../data/types/dropbox';
 import type { FileRef } from '../data/types/file';
+import { downloadFile } from '../data/dropbox/api';
 import { disconnect } from '../data/dropbox/auth';
 import { errorMessage, resolveConnection } from '../data/dropbox/connection';
 import { searchFiles } from '../data/dropbox/search';
@@ -24,15 +25,25 @@ const searchInput = el<HTMLInputElement>('#search-input');
 /** Results of the search the user last submitted; `null` when no search is active. */
 let activeSearch: FileRef[] | null = null;
 
+/** Open a file: fetch its contents from Dropbox by id, then show them in the file view. */
+async function showFile(file: FileRef): Promise<void> {
+  showFileView({ file, notice: 'Loading…' });
+  try {
+    const text = await downloadFile(file);
+    showFileView({ file, text });
+  } catch (error) {
+    showFileView({ file, notice: `Could not load the file: ${errorMessage(error)}` });
+  }
+}
+
 /** Signed-in home: the file list — search results (while searching) over recent files. */
 function showFiles(): void {
   showFileList({
     search: activeSearch,
     recent: loadRecentFiles(),
     onPick: (file) => {
-      // TODO(open): fetch the file body from Dropbox, then showFileView({ file, text }).
       recordOpenedFile(file);
-      showFileView({ file, text: '' });
+      void showFile(file);
     },
   });
 }
@@ -81,8 +92,7 @@ disconnectButton.addEventListener('click', () => {
   showSplash('Not Connected.');
 });
 
-// TODO(search-ui): when the file body can be loaded, a search that matches
-// exactly one file can jump straight to showFileView(file) instead of listing it.
+// TODO(search-ui): a search that matches exactly one file could jump straight to showFile(file) instead of listing it.
 
 /**
  * A submitted search: remember it in the recent searches (newest first, capped
