@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { stubStorage } from './mocks/globals';
-import { MAX_SEARCH_HISTORY, loadSearchHistory, pushSearch, recordSearch } from '../src/data/search-history';
+import { stubStorage } from '../../tests/mocks/globals';
+import { MAX_SEARCH_HISTORY, loadSearchHistory, pushSearch, recordSearch } from './search-history';
 
 const KEY = 'search:history';
 const stored = () => JSON.parse(localStorage.getItem(KEY) ?? 'null');

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { stubGlobals, stubStorage } from './mocks/globals';
+import { stubGlobals, stubStorage } from '../../../tests/mocks/globals';
 import {
   API_BASE_URL,
   TOKEN_URL,
@@ -10,9 +10,9 @@ import {
   mockDropboxFetch,
   refreshSuccess,
   tokenErrors,
-} from './mocks/dropbox';
-import { authorizeUrl, disconnect } from '../src/data/dropbox/auth';
-import { resolveConnection } from '../src/data/dropbox/connection';
+} from '../../../tests/mocks/dropbox';
+import { authorizeUrl, disconnect } from './auth';
+import { resolveConnection } from './connection';
 
 const TOKENS_KEY = 'dropbox:tokens';
 const VERIFIER_KEY = 'dropbox:pkce_verifier';

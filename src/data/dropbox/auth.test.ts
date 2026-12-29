@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { stubGlobals, stubStorage } from './mocks/globals';
+import { stubGlobals, stubStorage } from '../../../tests/mocks/globals';
 import {
   TOKEN_URL,
   tokenErrors,
@@ -8,9 +8,10 @@ import {
   redirectErrors,
   json,
   mockDropboxFetch,
-} from './mocks/dropbox';
-import { s256Challenge } from '../src/data/dropbox/pkce';
-import { authorizeUrl, completeLogin } from '../src/data/dropbox/auth';
+  refreshSuccess,
+} from '../../../tests/mocks/dropbox';
+import { s256Challenge } from './pkce';
+import { AuthRevokedError, authorizeUrl, completeLogin, getAccessToken, isConnected } from './auth';
 
 const TOKENS_KEY = 'dropbox:tokens';
 const VERIFIER_KEY = 'dropbox:pkce_verifier';
@@ -22,6 +23,11 @@ let browser: ReturnType<typeof stubGlobals>;
 const seedTokens = (tokens: { accessToken: string; refreshToken: string; expiresAt: number }) =>
   localStorage.setItem(TOKENS_KEY, JSON.stringify(tokens));
 const storedTokens = () => JSON.parse(localStorage.getItem(TOKENS_KEY) ?? 'null');
+const freshTokens = () => ({
+  accessToken: 'AT-FRESH',
+  refreshToken: 'RT-1',
+  expiresAt: Date.now() + 3 * 3600_000,
+});
 
 function seedCallback(search = '?code=CODE-1&state=STATE-1') {
   browser.setUrl(search);
@@ -202,5 +208,95 @@ describe('completeLogin(): authorization_code responses', () => {
     browser.setUrl(`?error=${error.error}&error_description=${encodeURIComponent(error.error_description)}`);
     mockDropboxFetch(() => json(authorizationCodeSuccess()));
     await expect(completeLogin()).rejects.toThrow('Dropbox login failed: your session is expired, please sign in again');
+  });
+});
+
+describe('getAccessToken(): cached token and refresh_token responses', () => {
+  it('returns a fresh cached access token without any network call', async () => {
+    seedTokens(freshTokens());
+    const { calls } = mockDropboxFetch(() => json(refreshSuccess()));
+    await expect(getAccessToken()).resolves.toBe('AT-FRESH');
+    expect(calls).toHaveLength(0);
+  });
+
+  it('refreshes inside the 5-minute buffer and keeps the refresh token', async () => {
+    seedTokens({ accessToken: 'AT-OLD', refreshToken: 'RT-1', expiresAt: Date.now() + 4 * 60_000 });
+    const { calls } = mockDropboxFetch(() => json(refreshSuccess()));
+
+    await expect(getAccessToken()).resolves.toBe('sl.ACCESS-2');
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe(TOKEN_URL);
+    expect(calls[0].method).toBe('POST');
+    expect(calls[0].contentType).toContain('application/x-www-form-urlencoded');
+    expect(calls[0].form!.get('grant_type')).toBe('refresh_token');
+    expect(calls[0].form!.get('refresh_token')).toBe('RT-1');
+    expect(calls[0].form!.get('client_id')).toBe('test-app-key');
+    expect([...calls[0].form!.keys()].sort()).toEqual(['client_id', 'grant_type', 'refresh_token']);
+
+    const tokens = storedTokens();
+    expect(tokens.accessToken).toBe('sl.ACCESS-2');
+    expect(tokens.refreshToken).toBe('RT-1');
+    expect(tokens.expiresAt).toBeGreaterThan(Date.now() + 3 * 3600_000);
+  });
+
+  it('refreshes a long-expired access token', async () => {
+    seedTokens({ accessToken: 'AT-OLD', refreshToken: 'RT-1', expiresAt: Date.now() - 600_000 });
+    mockDropboxFetch(() => json(refreshSuccess()));
+    await expect(getAccessToken()).resolves.toBe('sl.ACCESS-2');
+  });
+
+  it('stores a rotated refresh token when Dropbox returns one', async () => {
+    seedTokens({ accessToken: 'AT-OLD', refreshToken: 'RT-1', expiresAt: Date.now() - 1000 });
+    mockDropboxFetch(() => json(refreshSuccess({ refresh_token: 'RT-ROTATED' })));
+    await getAccessToken();
+    expect(storedTokens().refreshToken).toBe('RT-ROTATED');
+  });
+
+  it('forceRefresh bypasses a fresh cache', async () => {
+    seedTokens(freshTokens());
+    const { calls } = mockDropboxFetch(() => json(refreshSuccess()));
+    await expect(getAccessToken(true)).resolves.toBe('sl.ACCESS-2');
+    expect(calls).toHaveLength(1);
+  });
+
+  it('treats invalid_grant on refresh as revoked: AuthRevokedError + session cleared', async () => {
+    seedTokens({ accessToken: 'AT-OLD', refreshToken: 'RT-DEAD', expiresAt: Date.now() - 1000 });
+    mockDropboxFetch(() => json(tokenErrors.invalidGrantRefresh, 400));
+
+    await expect(getAccessToken()).rejects.toThrow(AuthRevokedError);
+    await expect(getAccessToken()).rejects.toThrow('Not connected to Dropbox');
+    expect(isConnected()).toBe(false);
+    expect(storedTokens()).toBeNull();
+  });
+
+  it('treats an empty stored refresh token as revoked without a network call', async () => {
+    seedTokens({ accessToken: 'AT-OLD', refreshToken: '', expiresAt: Date.now() - 1000 });
+    const { calls } = mockDropboxFetch(() => json(refreshSuccess()));
+
+    await expect(getAccessToken()).rejects.toThrow(AuthRevokedError);
+    expect(calls).toHaveLength(0);
+    expect(isConnected()).toBe(false);
+  });
+
+  it('keeps tokens when the refresh fails with a network error', async () => {
+    const tokens = { accessToken: 'AT-OLD', refreshToken: 'RT-1', expiresAt: Date.now() - 1000 };
+    seedTokens(tokens);
+    mockDropboxFetch(() => {
+      throw new TypeError('Failed to fetch');
+    });
+
+    await expect(getAccessToken()).rejects.toThrow('Failed to fetch');
+    expect(storedTokens()).toEqual(tokens);
+    expect(isConnected()).toBe(true);
+  });
+
+  it('keeps tokens when the refresh returns a 500', async () => {
+    const tokens = { accessToken: 'AT-OLD', refreshToken: 'RT-1', expiresAt: Date.now() - 1000 };
+    seedTokens(tokens);
+    mockDropboxFetch(() => new Response('server error', { status: 500 }));
+
+    await expect(getAccessToken()).rejects.toThrow(/Dropbox token request failed \(500\)/);
+    expect(storedTokens()).toEqual(tokens);
   });
 });

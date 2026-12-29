@@ -231,11 +231,13 @@ flowchart LR
 
 `npm test` runs Vitest headlessly in a plain Node environment — no DOM, no browser: tests call the exported functions (`authorizeUrl`, `completeLogin`, `getAccessToken`, `rpc`, `resolveConnection`, `disconnect`) and assert returned values. `src/ui/main.ts` is only a thin mapper from `ConnectionState` onto elements.
 
+Tests that are coupled to one source file are **co-located**: they sit next to it as `<file>.test.ts` (Vitest picks up `src/**/*.test.ts` and `tests/**/*.test.ts`). Shared fixtures stay in `tests/mocks/`; `tests/` itself is for tests that are not tied to a single file (for example whole-app UI flows).
+
 - `tests/mocks/dropbox.ts` — every mocked Dropbox response: token endpoint 200s (authorization_code with/without `refresh_token`, refresh with/without rotation), 400s (`invalid_grant` code / refresh, `invalid_request`, `invalid_client`), redirect errors (`access_denied`, `invalid_request`), API 200 (`users/get_current_account`), API 401s (`expired_access_token`, `invalid_access_token`, `missing_scope`), 500s, network failure, plus a fetch recorder capturing URL, bearer header and form params.
 - `tests/mocks/globals.ts` — fake `location` / `history` and in-memory `localStorage` / `sessionStorage` globals, so URL handling and storage are asserted as values.
-- `tests/dropbox-login.test.ts` — `authorizeUrl()` and every `completeLogin()` outcome.
-- `tests/dropbox-session.test.ts` — `getAccessToken()` / refresh outcomes and `rpc()` / `get_current_account` outcomes.
-- `tests/connection-state.test.ts` — the A–H states via `resolveConnection()`, including a full `authorizeUrl()` → callback → connected run.
+- `src/data/dropbox/auth.test.ts` — `authorizeUrl()`, every `completeLogin()` outcome, and `getAccessToken()` / refresh outcomes.
+- `src/data/dropbox/api.test.ts` — `rpc()` / `get_current_account` outcomes.
+- `src/data/dropbox/connection.test.ts` — the A–H states via `resolveConnection()`, including a full `authorizeUrl()` → callback → connected run.
 The request-level tests assert the documented contract exactly: authorize URL carries only the documented parameters (`client_id`, `response_type=code`, `redirect_uri`, `state`, `code_challenge`, `code_challenge_method=S256`, `token_access_type=offline`) with a spec-shaped verifier (43–128 chars of `[A-Za-z0-9-._~]`); token exchange is a form-encoded `POST https://api.dropboxapi.com/oauth2/token` with exactly `code`, `grant_type=authorization_code`, `client_id`, `redirect_uri`, `code_verifier`; refresh is the same endpoint with exactly `grant_type=refresh_token`, `refresh_token`, `client_id`.
 
 ### Real-browser auth check (manual Dropbox login)
@@ -283,7 +285,7 @@ This app prioritizes a simple, flat key-value storage model rather than complex 
 
 - **Auth & session state:** Per-user Dropbox credentials (such as access and refresh tokens, plus any related OAuth metadata needed for renewal).
 - **Recent file index:** A bounded recency list mapping file IDs to metadata (such as names), sized around the last 10–30 opened files.
-- **Recent searches:** `search:history` — the last `MAX_SEARCH_HISTORY` (30) executed queries, newest first, JSON array of strings. Capped/evicted on every push (`src/data/search-history.ts`); a repeated query moves to the front instead of duplicating.
+- **Recent searches:** `search:history` — the last `MAX_SEARCH_HISTORY` (30) executed queries, newest first, JSON array of strings. Capped/evicted on every push (`src/data/search-history.ts`, tested by the co-located `src/data/search-history.test.ts`); a repeated query moves to the front instead of duplicating.
 - **Recent file contents cache:** Keyed directly by file ID (e.g., `file:<id>:content`), capped to a small working set such as the 2 most recently opened files.
 
 Even when a value holds structured JSON (like a recency list or cached file entry), the storage layer itself stays uniform: key in, value out, with explicit pruning when lists exceed their cap.
