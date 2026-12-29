@@ -84,6 +84,24 @@ Do this instead:
 }
 ```
 
+## README: keep it high-level
+
+**Applies to:** `README.md` only.
+
+The README is for someone who wants to know what the project is for, how it is put together and how the pieces flow — the purpose, the screens, the architecture, the auth flow, how to run and deploy it. It is NOT a changelog and NOT a mirror of the source. Do NOT put implementation details in it: no colors or hex values, no SCSS variable names, no CSS class names or selectors, no pixel/font sizes, no exact markup, no line-by-line narration of what a function does. If a reader can learn it faster by opening the file, it does not belong in the README — that belongs in the code (comments/docstrings). Add granular detail only when something is genuinely tricky and would trip someone up.
+
+Do **not** do this:
+
+```md
+- The footer becomes the whole screen (`signed-out` on `<footer>`): yellow (`$splash-bg`), content centered vertically and horizontally.
+```
+
+Do this instead:
+
+```md
+- The footer becomes the whole screen, with the content centered.
+```
+
 ## Mode switches: act mode is permission, not instruction
 
 **Applies to:** every task, all files.
