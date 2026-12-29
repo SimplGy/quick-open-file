@@ -86,14 +86,56 @@ describe('searchFiles(): files/search_v2 filename search', () => {
     const after = Date.now();
 
     expect(files).toEqual([
-      { id: 'id:todo.txt', name: 'todo.txt', path: '/notes/todo.txt', lastUpdatedAt: expect.any(Number) },
-      { id: 'id:readme', name: 'Read me.txt', path: '/Docs/Read me.txt', lastUpdatedAt: expect.any(Number) },
+      { id: 'id:todo.txt', name: 'todo.txt', path: '/notes/todo.txt', lastUpdatedAt: expect.any(Number), modifiedAt: Date.parse('2026-01-01T00:00:00Z') },
+      { id: 'id:readme', name: 'Read me.txt', path: '/Docs/Read me.txt', lastUpdatedAt: expect.any(Number), modifiedAt: Date.parse('2026-01-01T00:00:00Z') },
     ]);
     for (const file of files) {
       expect(Number.isInteger(file.lastUpdatedAt)).toBe(true);
       expect(file.lastUpdatedAt).toBeGreaterThanOrEqual(before);
       expect(file.lastUpdatedAt).toBeLessThanOrEqual(after);
     }
+  });
+
+  it('converts client_modified (ISO 8601) into modifiedAt epoch milliseconds', async () => {
+    mockDropboxFetch(() =>
+      json(
+        searchResult([
+          fileMatch('todo.txt', { client_modified: '2026-03-04T05:06:07Z' }),
+          fileMatch('offset.txt', { id: 'id:offset', client_modified: '2026-03-04T07:06:07+02:00' }),
+        ]),
+      ),
+    );
+
+    const { files } = await searchFiles('todo');
+
+    expect(files[0].modifiedAt).toBe(Date.parse('2026-03-04T05:06:07Z'));
+    expect(files[1].modifiedAt).toBe(Date.parse('2026-03-04T07:06:07+02:00'));
+    expect(files[0].modifiedAt).toBe(files[1].modifiedAt);
+  });
+
+  it('leaves modifiedAt out when client_modified is missing or not a parseable timestamp', async () => {
+    mockDropboxFetch(() =>
+      json(
+        searchResult([
+          fileMatch('missing.txt', { client_modified: undefined }),
+          fileMatch('blank.txt', { client_modified: '   ' }),
+          fileMatch('garbage.txt', { client_modified: 'not a date' }),
+          fileMatch('number.txt', { client_modified: 1767225600000 }),
+          fileMatch('null.txt', { client_modified: null }),
+        ]),
+      ),
+    );
+
+    const { files } = await searchFiles('todo');
+
+    expect(files).toHaveLength(5);
+    for (const file of files) expect('modifiedAt' in file).toBe(false);
+    expect(files[0]).toEqual({
+      id: 'id:missing.txt',
+      name: 'missing.txt',
+      path: '/notes/missing.txt',
+      lastUpdatedAt: expect.any(Number),
+    });
   });
 
   it('skips folders and deleted entries, keeping only files', async () => {
@@ -128,7 +170,12 @@ describe('searchFiles(): files/search_v2 filename search', () => {
 
     expect(files).toHaveLength(3);
     for (const file of files) expect('path' in file).toBe(false);
-    expect(files[0]).toEqual({ id: 'id:unmounted.txt', name: 'unmounted.txt', lastUpdatedAt: expect.any(Number) });
+    expect(files[0]).toEqual({
+      id: 'id:unmounted.txt',
+      name: 'unmounted.txt',
+      lastUpdatedAt: expect.any(Number),
+      modifiedAt: Date.parse('2026-01-01T00:00:00Z'),
+    });
   });
 
   it('drops matches without a usable id or name', async () => {

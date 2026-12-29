@@ -67,6 +67,30 @@ describe('pushRecentFile(): the pure recent-files reducer', () => {
     );
   });
 
+  it('keeps a valid modifiedAt as given and leaves it out when missing or invalid', () => {
+    expect(pushRecentFile([], { id: 'id:1', name: 'todo.txt', lastUpdatedAt: 1, modifiedAt: 1767225600000 })).toEqual([
+      { id: 'id:1', name: 'todo.txt', lastUpdatedAt: 1, modifiedAt: 1767225600000 },
+    ]);
+    // 0 is a valid epoch-ms timestamp (1970), not a "never checked" sentinel like lastUpdatedAt's
+    expect(pushRecentFile([], { id: 'id:2', name: 'epoch.txt', lastUpdatedAt: 1, modifiedAt: 0 })).toEqual([
+      { id: 'id:2', name: 'epoch.txt', lastUpdatedAt: 1, modifiedAt: 0 },
+    ]);
+    expect(pushRecentFile([], { id: 'id:3', name: 'no.txt', lastUpdatedAt: 1 })).toEqual([
+      { id: 'id:3', name: 'no.txt', lastUpdatedAt: 1 },
+    ]);
+    for (const modifiedAt of [Number.NaN, Number.POSITIVE_INFINITY, 1.5, -1, '1767225600000' as unknown as number]) {
+      const next = pushRecentFile([], { id: 'id:4', name: 'bad.txt', lastUpdatedAt: 1, modifiedAt });
+      expect(next).toEqual([{ id: 'id:4', name: 'bad.txt', lastUpdatedAt: 1 }]);
+      expect('modifiedAt' in next[0]).toBe(false);
+    }
+  });
+
+  it('refreshes modifiedAt when a reopened file moves to the front', () => {
+    const recent = [file('b.txt'), { ...file('a.txt'), modifiedAt: 1 }];
+    const reopened: FileRef = { ...file('a.txt'), lastUpdatedAt: 1_700_000_999_000, modifiedAt: 2 };
+    expect(pushRecentFile(recent, reopened)).toEqual([reopened, file('b.txt')]);
+  });
+
   it('does not mutate the array it is given', () => {
     const recent = [file('b.txt'), file('a.txt')];
     const next = pushRecentFile(recent, file('c.txt'));
@@ -166,6 +190,12 @@ describe('recordOpenedFile() / loadRecentFiles(): persisted recent files', () =>
     expect(stored()).toEqual([{ id: 'id:1', name: 'todo.txt', lastUpdatedAt: 7 }]);
   });
 
+  it('persists modifiedAt alongside the rest of the entry and reads it back', () => {
+    recordOpenedFile({ id: 'id:1', name: 'todo.txt', lastUpdatedAt: 7, modifiedAt: 1767225600000 });
+    expect(stored()).toEqual([{ id: 'id:1', name: 'todo.txt', lastUpdatedAt: 7, modifiedAt: 1767225600000 }]);
+    expect(loadRecentFiles()).toEqual([{ id: 'id:1', name: 'todo.txt', lastUpdatedAt: 7, modifiedAt: 1767225600000 }]);
+  });
+
   it('never stores more than 30 files', () => {
     for (let i = 1; i <= 40; i++) recordOpenedFile(file(`file${i}.txt`));
     const recent = loadRecentFiles();
@@ -228,6 +258,9 @@ describe('recordOpenedFile() / loadRecentFiles(): persisted recent files', () =>
         { id: 'id:weird-path', name: 'weird.txt', path: 42, lastUpdatedAt: 6 },
         { id: 'id:never-checked', name: 'never-checked.txt', path: '/never-checked.txt', lastUpdatedAt: 0 },
         { id: 'id:also-ok', name: 'also-ok.txt', path: '/also-ok.txt', lastUpdatedAt: 7 },
+        { id: 'id:with-modified', name: 'with-modified.txt', path: '/with-modified.txt', lastUpdatedAt: 8, modifiedAt: 1767225600000 },
+        { id: 'id:bad-modified', name: 'bad-modified.txt', path: '/bad-modified.txt', lastUpdatedAt: 9, modifiedAt: 'yesterday' },
+        { id: 'id:float-modified', name: 'float-modified.txt', path: '/float-modified.txt', lastUpdatedAt: 10, modifiedAt: 1767225600000.5 },
       ]),
     );
     expect(loadRecentFiles()).toEqual([
@@ -236,6 +269,9 @@ describe('recordOpenedFile() / loadRecentFiles(): persisted recent files', () =>
       { id: 'id:weird-path', name: 'weird.txt', lastUpdatedAt: 6 },
       { id: 'id:never-checked', name: 'never-checked.txt', path: '/never-checked.txt', lastUpdatedAt: 0 },
       { id: 'id:also-ok', name: 'also-ok.txt', path: '/also-ok.txt', lastUpdatedAt: 7 },
+      { id: 'id:with-modified', name: 'with-modified.txt', path: '/with-modified.txt', lastUpdatedAt: 8, modifiedAt: 1767225600000 },
+      { id: 'id:bad-modified', name: 'bad-modified.txt', path: '/bad-modified.txt', lastUpdatedAt: 9 },
+      { id: 'id:float-modified', name: 'float-modified.txt', path: '/float-modified.txt', lastUpdatedAt: 10 },
     ]);
   });
 

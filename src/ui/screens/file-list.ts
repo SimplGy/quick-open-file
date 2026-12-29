@@ -7,14 +7,17 @@
  *  - "Recent files" — only when there is no active search: the recently opened
  *    files, newest first (`src/data/recent-files.ts`). Left out when there are
  *    none (the initial state of a fresh install), leaving the screen empty.
- * Each row shows the file name without its extension, with the full path (file
- * name + extension included) in small text below it; tapping it opens that file
- * (screen 2). The search bar stays pinned in the footer, so the query can be
- * edited without leaving the screen.
+ * Each row shows the file name without its extension, the full path (file
+ * name + extension included) in small text below it, and — when Dropbox gave a
+ * modification time — a `Modified: <time>` line: relative for the last 7 days
+ * ("3 hours, 12 minutes ago"), a locale date beyond that; tapping it opens that
+ * file (screen 2). The search bar stays pinned in the footer, so the query can
+ * be edited without leaving the screen.
  */
 import type { FileRef } from '../../data/types/file';
 import { el, make } from '../../utils/dom';
-import { withoutExtension } from '../../utils/format';
+import { formatDate, withoutExtension } from '../../utils/format';
+import { relativeTime } from '../../utils/time';
 
 /** The <main> every signed-in screen renders into (index.html). */
 const root = el('#screen');
@@ -48,7 +51,7 @@ export function showFileList({ search, recent, onPick }: FileListOptions): void 
   root.replaceChildren(recents);
 }
 
-/** One tappable row per file: the name without its extension, the full path underneath. */
+/** One tappable row per file: the name without its extension, the full path underneath, then the `Modified:` time. */
 function rows(files: readonly FileRef[], onPick: (file: FileRef) => void): HTMLOListElement {
   const list = make('ol', 'file-list');
   for (const file of files) {
@@ -60,6 +63,10 @@ function rows(files: readonly FileRef[], onPick: (file: FileRef) => void): HTMLO
       // The full path already ends in the file name with its extension; a file with no path falls back to its name.
       make('span', 'file-row-path', file.path ?? file.name),
     );
+    if (file.modifiedAt !== undefined) {
+      const modified = relativeTime(file.modifiedAt) ?? formatDate(file.modifiedAt);
+      row.append(make('span', 'file-row-modified', `Modified: ${modified}`));
+    }
     row.addEventListener('click', () => onPick(file));
     item.append(row);
     list.append(item);

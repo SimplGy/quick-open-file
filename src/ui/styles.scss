@@ -131,6 +131,13 @@ h1 {
   overflow-wrap: anywhere;
 }
 
+.file-row-modified {
+  display: block;
+  margin-top: 2px;
+  color: $muted;
+  font-size: 0.75rem;
+}
+
 footer {
   position: fixed;
   bottom: 0;

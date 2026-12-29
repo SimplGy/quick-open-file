@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { withoutExtension } from './format';
+import { formatDate, withoutExtension } from './format';
 
 describe('withoutExtension()', () => {
   it('drops the last extension', () => {
@@ -27,5 +27,24 @@ describe('withoutExtension()', () => {
 
   it('returns an empty string unchanged', () => {
     expect(withoutExtension('')).toBe('');
+  });
+});
+
+describe('formatDate()', () => {
+  // Noon UTC, so the calendar day lands on the same date in every real timezone.
+  const ms = Date.UTC(2026, 0, 15, 12, 0, 0);
+
+  it('lays the date out the way the given locale does', () => {
+    expect(formatDate(ms, 'en-US')).toMatch(/^\d{1,2}\/\d{1,2}\/\d{4}$/);
+    expect(formatDate(ms, 'en-GB')).toMatch(/^\d{2}\/\d{2}\/\d{4}$/);
+    expect(formatDate(ms, 'de-DE')).toMatch(/^\d{1,2}\.\d{1,2}\.\d{4}$/);
+  });
+
+  it('is a date only — no time of day', () => {
+    expect(formatDate(ms, 'en-US')).not.toContain(':');
+  });
+
+  it('uses the runtime locale when none is given', () => {
+    expect(formatDate(ms)).toBe(new Date(ms).toLocaleDateString());
   });
 });

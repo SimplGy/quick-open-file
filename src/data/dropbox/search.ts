@@ -5,13 +5,14 @@
  * Request:  POST /2/files/search_v2  { query, options: { filename_only: true, max_results } }
  * Response: { matches: [{ metadata: { metadata: Metadata } }], has_more, cursor }
  *           Metadata is tagged `".tag": "file" | "folder" | "deleted"`; a file
- *           carries id, name, path_lower, path_display, rev, size, ...
+ *           carries id, name, path_lower, path_display, client_modified, rev, size, ...
  *
  * `options.filename_only: true` is the filename-only switch — the API decides
  * what matches, and whatever file matches it returns are returned as `FileRef`s
- * as-is. Every returned file is stamped with `lastUpdatedAt = Date.now()`
- * because this response *is* the server check. The caller also gets Dropbox's
- * raw response (`raw`) alongside the mapped files.
+ * as-is, `client_modified` (ISO 8601) converted to `modifiedAt` (epoch ms).
+ * Every returned file is stamped with `lastUpdatedAt = Date.now()` because this
+ * response *is* the server check. The caller also gets Dropbox's raw response
+ * (`raw`) alongside the mapped files.
  */
 import type { FileRef } from '../types/file';
 import type { SearchFilesResult } from '../types/search';
@@ -26,6 +27,17 @@ interface RawFileMetadata {
   id?: string;
   name?: string;
   path_display?: string | null;
+  client_modified?: string;
+}
+
+/**
+ * Dropbox timestamps are ISO 8601 (`2026-01-01T00:00:00Z`); the app keeps
+ * integer epoch milliseconds. Missing or unparseable values become `undefined`.
+ */
+function epochMs(value: unknown): number | undefined {
+  if (typeof value !== 'string') return undefined;
+  const ms = Date.parse(value);
+  return Number.isInteger(ms) ? ms : undefined;
 }
 
 interface RawSearchV2Result {
@@ -59,8 +71,12 @@ export async function searchFiles(query: string): Promise<SearchFilesResult> {
     const id = typeof metadata.id === 'string' ? metadata.id : '';
     const name = typeof metadata.name === 'string' ? metadata.name : '';
     if (!id || !name) continue;
+    const file: FileRef = { id, name, lastUpdatedAt: checkedAt };
     const path = typeof metadata.path_display === 'string' && metadata.path_display.trim() ? metadata.path_display : undefined;
-    files.push(path ? { id, name, path, lastUpdatedAt: checkedAt } : { id, name, lastUpdatedAt: checkedAt });
+    if (path) file.path = path;
+    const modifiedAt = epochMs(metadata.client_modified);
+    if (modifiedAt !== undefined) file.modifiedAt = modifiedAt;
+    files.push(file);
   }
   return { files, raw: result };
 }
