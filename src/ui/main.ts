@@ -1,8 +1,10 @@
 import './styles.scss';
 import type { Account } from '../data/types/dropbox';
 import { disconnect } from '../data/dropbox/auth';
-import { resolveConnection } from '../data/dropbox/connection';
+import { errorMessage, resolveConnection } from '../data/dropbox/connection';
+import { searchFiles } from '../data/dropbox/search';
 import { loadRecentFiles, recordOpenedFile } from '../data/recent-files';
+import { recordSearch } from '../data/search-history';
 import { requestPersistentStorage } from '../data/storage';
 import { el } from './dom';
 import { hideFileList, showFileList } from './screens/file-list';
@@ -16,6 +18,7 @@ const status = el('#status');
 const connectButton = el('#connect');
 const disconnectButton = el('#disconnect');
 const searchBar = el('#search');
+const searchInput = el<HTMLInputElement>('#search-input');
 
 /** Signed-in home: the file list of recently opened files (a search replaces the list with its matches). */
 function showRecentFiles(): void {
@@ -72,12 +75,36 @@ disconnectButton.addEventListener('click', () => {
   showSplash('Not Connected.');
 });
 
-// TODO(search): when the search bar is submitted, run the Dropbox
-// `files/search_v2` metadata query and route the result:
-//   exactly 1 match   -> showFileView(file)
-//   more than 1 match -> showFileList({ entries: matches, onPick: ..., emptyMessage: 'No matches.' })
+// TODO(search-ui): feed the results into the screens instead of logging them —
+//   exactly 1 match   -> showFileView(file) (once the file body can be loaded)
+//   more than 1 match -> showFileList({ entries: files, onPick: ..., emptyMessage: 'No matches.' })
 //   no matches        -> showFileList({ entries: [], onPick: ..., emptyMessage: 'No matches.' })
 //   cleared query     -> showRecentFiles()  (the list goes back to recently opened files)
+
+/**
+ * A submitted search: remember it in the recent searches (newest first, capped
+ * at 30) and ask Dropbox for filename matches. Both the mapped results and
+ * Dropbox's raw response are logged for now — the screens get the files in the
+ * next step.
+ */
+async function runSearch(rawQuery: string): Promise<void> {
+  const query = rawQuery.trim();
+  if (!query) return;
+  recordSearch(query);
+  try {
+    const { files, raw } = await searchFiles(query);
+    console.log(`search "${query}": ${files.length} file(s)`, files);
+    console.log(`search "${query}": Dropbox raw response`, raw);
+  } catch (error) {
+    console.error(`search "${query}" failed:`, errorMessage(error));
+  }
+}
+
+searchInput.addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter') return;
+  event.preventDefault();
+  void runSearch(searchInput.value);
+});
 
 // On app resume, silently refresh the access token (if near expiry) and re-check the session.
 document.addEventListener('visibilitychange', () => {

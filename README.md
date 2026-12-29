@@ -17,7 +17,7 @@ There are three screens: the signed-out splash, the file view, and the file list
 |---|---|---|---|---|
 | 1 | Not logged in (splash) | `src/ui/screens/signed-out.ts` | Exactly one thing to do: connect Dropbox | built |
 | 2 | Main file view | `src/ui/screens/file-view.ts` | Read the text file you picked | skeleton (empty state + file text rendering); file loading not implemented yet |
-| 3 | File list | `src/ui/screens/file-list.ts` | Recently opened files, or the matching files while searching | skeleton (list rendering + `onPick`); search not built yet |
+| 3 | File list | `src/ui/screens/file-list.ts` | Recently opened files, or the matching files while searching | recents wired; search API built (results logged to console, not yet shown in the list) |
 
 ### 1. Not logged in (splash screen)
 
@@ -34,7 +34,7 @@ Shown once you have picked a file to view (from the file list, or from a search 
 
 - **Main area:** the text contents of the picked file, full width and scrollable (`showFileView({ file, text })` renders a header — the file's display path, or its pretty name when it has no path — plus `<pre>` text into `<main id="screen">`; with no file open it shows the `No file open.` empty state). Nothing loads files from Dropbox yet.
 - **Persistent bottom stack** (always visible while signed in, fixed to the bottom so it sits below the main area):
-  1. **Search bar** — a `<search>` landmark with one big input (`placeholder="Search"`), `autocomplete="off"`, `autocorrect="off"`, `autocapitalize="off"`, `spellcheck="false"`. No suggestions and no corrections: the query can be anything the user types. Submitting it will hit Dropbox's `files/search_v2` metadata API (not wired up yet).
+  1. **Search bar** — a `<search>` landmark with one big input (`placeholder="Search"`), `autocomplete="off"`, `autocorrect="off"`, `autocapitalize="off"`, `spellcheck="false"`. No suggestions and no corrections: the query can be anything the user types. Submitting it (Enter) records the query in the recent searches (`search:history`) and asks Dropbox `files/search_v2` for **filename matches only** (`options: { filename_only: true, max_results: 10 }`, `src/data/dropbox/search.ts`). `searchFiles()` returns `{ files, raw }` — the API's file matches as `FileRef[]` plus Dropbox's untouched response — and for now `main.ts` logs both to the console; feeding the files into the file list / file view is the next step.
   2. **Status line** — one tiny muted line, left-aligned: `Connected as <Name> (Disconnect)`, with `Disconnect` styled as an underlined link. `#status` holds just the name text; the parentheses are CSS around the link button.
 - **Disconnect** in the status line clears the session and returns to screen 1.
 
@@ -46,7 +46,7 @@ The signed-in home screen: one list, two sources.
 - **While searching:** the files matching the query — including the disambiguation case where the search matches more than one file and the user has to pick which one they meant. Zero matches shows `No matches.` in the same area. One match skips the list and opens the file view directly.
 - **Main area:** one tappable row per file (its pretty `name` in bold, plus its display `path` underneath when Dropbox gave one); tapping a row opens that file in the file view (screen 2). Match highlighting is a later refinement.
 - The search bar and status line stay pinned in the footer, so the query can be edited without leaving the screen.
-- Skeleton: `showFileList({ entries, onPick, emptyMessage })` renders the rows (each a button calling `onPick(file)`) or the empty state. Each entry is a `FileRef` (`src/data/types/file.d.ts`): Dropbox file `id`, pretty `name`, optional `path`, and `lastUpdatedAt` (integer epoch ms of the last server check — `0` means never checked). Nothing queries Dropbox `files/search_v2` yet, and opening a row's file body is a TODO.
+- Skeleton: `showFileList({ entries, onPick, emptyMessage })` renders the rows (each a button calling `onPick(file)`) or the empty state. Each entry is a `FileRef` (`src/data/types/file.d.ts`): Dropbox file `id`, pretty `name`, optional `path`, and `lastUpdatedAt` (integer epoch ms of the last server check — `0` means never checked). The search API (`searchFiles`, `files/search_v2`, filename-only) is built but its results are only logged to the console so far; opening a row's file body is a TODO.
 
 ### Screen flow
 
@@ -240,6 +240,7 @@ Tests that are coupled to one source file are **co-located**: they sit next to i
 - `tests/mocks/globals.ts` — fake `location` / `history` and in-memory `localStorage` / `sessionStorage` globals, so URL handling and storage are asserted as values.
 - `src/data/dropbox/auth.test.ts` — `authorizeUrl()`, every `completeLogin()` outcome, and `getAccessToken()` / refresh outcomes.
 - `src/data/dropbox/api.test.ts` — `rpc()` / `get_current_account` outcomes.
+- `src/data/dropbox/search.test.ts` — `searchFiles()`: the `files/search_v2` request (query + `filename_only`), match → `FileRef` mapping (folders/deleted skipped, optional path, fresh `lastUpdatedAt`), the raw response handed back alongside the files, empty query, paging (`has_more` ignored for now), API errors, 401 refresh-retry.
 - `src/data/dropbox/connection.test.ts` — the A–H states via `resolveConnection()`, including a full `authorizeUrl()` → callback → connected run.
 The request-level tests assert the documented contract exactly: authorize URL carries only the documented parameters (`client_id`, `response_type=code`, `redirect_uri`, `state`, `code_challenge`, `code_challenge_method=S256`, `token_access_type=offline`) with a spec-shaped verifier (43–128 chars of `[A-Za-z0-9-._~]`); token exchange is a form-encoded `POST https://api.dropboxapi.com/oauth2/token` with exactly `code`, `grant_type=authorization_code`, `client_id`, `redirect_uri`, `code_verifier`; refresh is the same endpoint with exactly `grant_type=refresh_token`, `refresh_token`, `client_id`.
 
@@ -294,7 +295,7 @@ This app prioritizes a simple, flat key-value storage model rather than complex 
 
 Even when a value holds structured JSON (like a recency list or cached file entry), the storage layer itself stays uniform: key in, value out, with explicit pruning when lists exceed their cap.
 
-The shapes of those values live in `src/data/types/` as declaration files: `file.d.ts` (`FileRef` — Dropbox `id`, pretty `name`, optional `path`, `lastUpdatedAt` in epoch ms) and `dropbox.d.ts` (`Account`, `TokenSet`, `ConnectionState`). Every consumer pulls them in with `import type`, so the type files emit no runtime code.
+The shapes of those values live in `src/data/types/` as declaration files: `file.d.ts` (`FileRef` — Dropbox `id`, pretty `name`, optional `path`, `lastUpdatedAt` in epoch ms), `search.d.ts` (`SearchFilesResult` — mapped `files` plus Dropbox's `raw` response) and `dropbox.d.ts` (`Account`, `TokenSet`, `ConnectionState`). Every consumer pulls them in with `import type`, so the type files emit no runtime code.
 
 - **Security note:** Keep OAuth tokens isolated from general app caches, avoid committing secrets, and treat cached file contents as a convenience cache that can always be re-fetched from Dropbox.
 
