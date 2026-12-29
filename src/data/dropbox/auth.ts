@@ -1,4 +1,4 @@
-import { randomString, s256Challenge } from './pkce';
+import { randomString, s256Challenge } from '../../utils/crypto';
 import { getItem, removeItem, setItem } from '../localstore';
 import type { TokenSet } from '../types/dropbox';
 

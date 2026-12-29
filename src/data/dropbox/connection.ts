@@ -1,10 +1,7 @@
 import { getCurrentAccount } from './api';
 import { appKey, completeLogin, isConnected } from './auth';
+import { errorMessage } from '../../utils/error';
 import type { Account, ConnectionState } from '../types/dropbox';
-
-export function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 /**
  * Headless resolution of what the app should show right now:

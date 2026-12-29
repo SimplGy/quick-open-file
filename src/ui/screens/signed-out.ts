@@ -8,7 +8,7 @@
  * chrome in main.ts puts those same elements back to work once connected.
  */
 import { appKey, authorizeUrl } from '../../data/dropbox/auth';
-import { errorMessage } from '../../data/dropbox/connection';
+import { errorMessage } from '../../utils/error';
 import { el } from '../dom';
 
 const footer = el('footer');

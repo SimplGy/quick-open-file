@@ -12,7 +12,7 @@ import {
 } from '../../../tests/mocks/dropbox';
 import { getItem, setItem } from '../localstore';
 import type { TokenSet } from '../types/dropbox';
-import { s256Challenge } from './pkce';
+import { s256Challenge } from '../../utils/crypto';
 import { AuthRevokedError, authorizeUrl, completeLogin, getAccessToken, isConnected } from './auth';
 
 const VERIFIER_KEY = 'dropbox:pkce_verifier';
