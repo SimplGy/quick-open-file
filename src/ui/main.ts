@@ -13,18 +13,21 @@ function el(selector: string): HTMLElement {
 const status = el('#status');
 const connectButton = el('#connect');
 const disconnectButton = el('#disconnect');
+const footer = el('footer');
 
 function showSignedOut(message: string): void {
   status.textContent = message;
   connectButton.hidden = false;
   connectButton.toggleAttribute('disabled', !appKey());
   disconnectButton.hidden = true;
+  footer.classList.add('signed-out');
 }
 
 function showConnected(account: Account): void {
   status.textContent = `Connected as ${account.name.display_name} (${account.email})`;
   connectButton.hidden = true;
   disconnectButton.hidden = false;
+  footer.classList.remove('signed-out');
 }
 
 let renderInFlight: Promise<void> | undefined;

@@ -36,3 +36,37 @@ footer {
 footer button {
   flex-shrink: 0;
 }
+
+.signed-out {
+  top: 0;
+  display: grid;
+  place-content: center;
+}
+
+.signed-out .dropbox {
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  text-align: center;
+}
+
+.signed-out .status {
+  flex: none;
+  font-size: 1.125rem;
+}
+
+.signed-out button {
+  padding: 18px 40px;
+  border: 0;
+  border-radius: 14px;
+  background-color: #fff;
+  color: $footer-bg;
+  font-family: inherit;
+  font-size: 1.375rem;
+  font-weight: 600;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.3);
+}
+
+.signed-out button:disabled {
+  opacity: 0.45;
+}
