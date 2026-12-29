@@ -259,6 +259,22 @@ footer button {
   text-align: center;
 }
 
+/* Splash logo: the app icon, at most half the viewport wide but never under
+   256px (the floor wins when 50vw is smaller, e.g. a phone), rounded like the
+   home screen icon so the square artwork reads as artwork on the dark blue. */
+.splash-logo {
+  display: block;
+  min-width: 256px;
+  max-width: 50vw;
+  height: auto;
+  border-radius: 22%;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.3);
+}
+
+.splash-logo[hidden] {
+  display: none;
+}
+
 .signed-out .status-row {
   flex: none;
   font-size: 1.125rem;
