@@ -1,6 +1,5 @@
 $font-stack: system-ui, -apple-system, sans-serif;
 $mono-stack: ui-monospace, SFMono-Regular, Menlo, monospace;
-$accent: #841e86;
 $footer-bg: #0f3554;
 $splash-bg: #ffe679;
 $muted: #6b7c8c;
@@ -13,10 +12,6 @@ body {
   margin: 0;
   overflow: hidden;
   font-family: $font-stack;
-}
-
-h1 {
-  color: $accent;
 }
 
 /* The screens region: fills the space above the footer. It does not scroll
