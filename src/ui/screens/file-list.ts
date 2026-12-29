@@ -2,9 +2,9 @@
  * Screen 3 — file list.
  *
  * The signed-in home screen shows one of two sections, never both:
- *  - "Search results" — while a search is active (`search` is non-null). No
+ *  - "🔍 Search results" — while a search is active (`search` is non-null). No
  *    matches shows `No results.`; recent files are not shown at all.
- *  - "Recent files" — only when there is no active search: the recently opened
+ *  - "🕘 Recent files" — only when there is no active search: the recently opened
  *    files, newest first (`src/data/recent-files.ts`). Left out when there are
  *    none (the initial state of a fresh install), leaving the screen empty.
  * Each row shows the file name without its extension, the full path (file
@@ -35,7 +35,7 @@ export interface FileListOptions {
 export function showFileList({ search, recent, onPick }: FileListOptions): void {
   if (search) {
     const results = make('section', 'file-section');
-    results.append(make('h2', 'file-section-title', 'Search results'));
+    results.append(make('h2', 'file-section-title', '🔍 Search results'));
     results.append(search.length === 0 ? make('p', 'file-section-empty', 'No results.') : rows(search, onPick));
     root.replaceChildren(results);
     return;
@@ -47,7 +47,7 @@ export function showFileList({ search, recent, onPick }: FileListOptions): void 
   }
 
   const recents = make('section', 'file-section');
-  recents.append(make('h2', 'file-section-title', 'Recent files'), rows(recent, onPick));
+  recents.append(make('h2', 'file-section-title', '🕘 Recent files'), rows(recent, onPick));
   root.replaceChildren(recents);
 }
 
