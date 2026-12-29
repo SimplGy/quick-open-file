@@ -1,6 +1,8 @@
 $font-stack: system-ui, -apple-system, sans-serif;
+$mono-stack: ui-monospace, SFMono-Regular, Menlo, monospace;
 $accent: #841e86;
 $footer-bg: #0f3554;
+$muted: #6b7c8c;
 
 body {
   margin: 0;
@@ -9,6 +11,72 @@ body {
 
 h1 {
   color: $accent;
+}
+
+.screen {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  /* room for the fixed footer (search bar + status line) */
+  padding: 16px 16px 124px;
+}
+
+.screen-empty {
+  margin: 20vh 0 0;
+  color: $muted;
+  text-align: center;
+}
+
+.file-path {
+  margin: 0 0 12px;
+  color: $muted;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.file-text {
+  margin: 0;
+  font-family: $mono-stack;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.file-row {
+  display: block;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 12px;
+  background-color: #eef2f6;
+  color: $footer-bg;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.file-row-name {
+  display: block;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.file-row-path {
+  display: block;
+  margin-top: 2px;
+  color: $muted;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
 }
 
 footer {
@@ -46,7 +114,7 @@ footer {
 }
 
 .search-input::placeholder {
-  color: #6b7c8c;
+  color: $muted;
 }
 
 .dropbox {

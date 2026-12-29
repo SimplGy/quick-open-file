@@ -11,13 +11,13 @@ Because it's a PWA, a key challenge and goal is durable storage for user data an
 
 ## Major app screens
 
-There are three screens: the signed-out splash, the file view, and the search-results list. Everything auth-related that is not the connected state is a variant of screen 1.
+There are three screens: the signed-out splash, the file view, and the file list. Everything auth-related that is not the connected state is a variant of screen 1. Each screen has its own module in `src/ui/screens/`, and `src/ui/main.ts` is the controller that decides which one is on screen.
 
-| # | Screen | Purpose | Status |
-|---|---|---|---|
-| 1 | Not logged in (splash) | Exactly one thing to do: connect Dropbox | built |
-| 2 | Main file view | Read the text file you picked | bottom bar built (search field + status line); file body not implemented yet |
-| 3 | Search results (disambiguation) | Pick which file you meant when a search matches more than one | not built yet |
+| # | Screen | Module | Purpose | Status |
+|---|---|---|---|---|
+| 1 | Not logged in (splash) | `src/ui/screens/signed-out.ts` | Exactly one thing to do: connect Dropbox | built |
+| 2 | Main file view | `src/ui/screens/file-view.ts` | Read the text file you picked | skeleton (empty state + file text rendering); file loading not implemented yet |
+| 3 | File list | `src/ui/screens/file-list.ts` | Recently opened files, or the matching files while searching | skeleton (list rendering + `onPick`); search not built yet |
 
 ### 1. Not logged in (splash screen)
 
@@ -30,21 +30,23 @@ Shown whenever there is no `dropbox:tokens` session — the `signed-out`, `no-ap
 
 ### 2. Main file view
 
-Shown once signed in — it is the app's home screen, and it is where a file's contents appear once you have picked a file (from screen 3 or from a search that matched exactly one file).
+Shown once you have picked a file to view (from the file list, or from a search that matched exactly one file).
 
-- **Main area:** the text contents of the picked file, full width and scrollable. (Not implemented yet; the area is empty until the first file is opened.)
+- **Main area:** the text contents of the picked file, full width and scrollable (`showFileView(file)` renders a path header + `<pre>` text into `<main id="screen">`; with no file open it shows the `No file open.` empty state). Nothing loads files from Dropbox yet.
 - **Persistent bottom stack** (always visible while signed in, fixed to the bottom so it sits below the main area):
   1. **Search bar** — a `<search>` landmark with one big input (`placeholder="Search"`), `autocomplete="off"`, `autocorrect="off"`, `autocapitalize="off"`, `spellcheck="false"`. No suggestions and no corrections: the query can be anything the user types. Submitting it will hit Dropbox's `files/search_v2` metadata API (not wired up yet).
   2. **Status line** — one tiny muted line, left-aligned: `Connected as <Name> (Disconnect)`, with `Disconnect` styled as an underlined link. `#status` holds just the name text; the parentheses are CSS around the link button.
 - **Disconnect** in the status line clears the session and returns to screen 1.
 
-### 3. Search results (disambiguation)
+### 3. File list
 
-Shown when a search matches more than one file — the user has to pick which one they meant.
+The signed-in home screen: one list, two sources.
 
-- **Main area:** a list of the matching files, one row per file (file name, plus its path when that helps tell two files apart). Rows are tappable; tapping one opens that file in the file view (screen 2). Match highlighting is a later refinement.
-- The search bar and status line stay pinned at the bottom, so the query can be edited without leaving the screen.
-- One match skips this screen and opens the file view directly; no matches keeps the same area for the empty state.
+- **No search:** the recently opened files, newest first — a stack of the last `MAX_RECENT_FILES` (30) opened files in `localStorage` under `recent:files` (`src/data/recent-files.ts`; reopening a file moves it to the front instead of duplicating it). So the list almost always has something in it; the empty state (`No files yet.`) is only seen before the first file is opened.
+- **While searching:** the files matching the query — including the disambiguation case where the search matches more than one file and the user has to pick which one they meant. Zero matches shows `No matches.` in the same area. One match skips the list and opens the file view directly.
+- **Main area:** one tappable row per file (bold file name + muted path); tapping a row opens that file in the file view (screen 2). Match highlighting is a later refinement.
+- The search bar and status line stay pinned in the footer, so the query can be edited without leaving the screen.
+- Skeleton: `showFileList({ entries, onPick, emptyMessage })` renders the rows (each a button calling `onPick(entry)`) or the empty state. Nothing queries Dropbox `files/search_v2` yet, and opening a row's file body is a TODO.
 
 ### Screen flow
 
@@ -52,13 +54,14 @@ Shown when a search matches more than one file — the user has to pick which on
 flowchart LR
     Splash["1. Not logged in (splash)"]
     File["2. Main file view"]
-    Results["3. Search results (disambiguation)"]
+    List["3. File list (recent files / search matches)"]
 
-    Splash -->|"Connect Dropbox + Allow"| File
-    File -->|"search: more than 1 match"| Results
-    Results -->|"tap a file"| File
+    Splash -->|"Connect Dropbox + Allow"| List
+    List -->|"search: 1 match"| File
+    List -->|"search: more than 1 match (list shows the matches)"| List
+    List -->|"tap a file"| File
     File -->|"Disconnect"| Splash
-    Results -->|"Disconnect"| Splash
+    List -->|"Disconnect"| Splash
 ```
 
 ## Dropbox setup
@@ -286,6 +289,7 @@ This app prioritizes a simple, flat key-value storage model rather than complex 
 - **Auth & session state:** Per-user Dropbox credentials (such as access and refresh tokens, plus any related OAuth metadata needed for renewal).
 - **Recent file index:** A bounded recency list mapping file IDs to metadata (such as names), sized around the last 10–30 opened files.
 - **Recent searches:** `search:history` — the last `MAX_SEARCH_HISTORY` (30) executed queries, newest first, JSON array of strings. Capped/evicted on every push (`src/data/search-history.ts`, tested by the co-located `src/data/search-history.test.ts`); a repeated query moves to the front instead of duplicating.
+- **Recent files:** `recent:files` — the last `MAX_RECENT_FILES` (30) opened files, newest first, JSON array of `{ name, path }`. Capped/evicted on every open (`src/data/recent-files.ts`, tested by the co-located `src/data/recent-files.test.ts`); the path is the identity, so reopening a file moves it to the front instead of duplicating it. This is what the file list shows when there is no search.
 - **Recent file contents cache:** Keyed directly by file ID (e.g., `file:<id>:content`), capped to a small working set such as the 2 most recently opened files.
 
 Even when a value holds structured JSON (like a recency list or cached file entry), the storage layer itself stays uniform: key in, value out, with explicit pruning when lists exceed their cap.

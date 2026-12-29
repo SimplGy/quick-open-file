@@ -1,39 +1,49 @@
 import './styles.scss';
 import type { Account } from '../data/dropbox/api';
-import { appKey, authorizeUrl, disconnect } from '../data/dropbox/auth';
-import { errorMessage, resolveConnection } from '../data/dropbox/connection';
+import { disconnect } from '../data/dropbox/auth';
+import { resolveConnection } from '../data/dropbox/connection';
+import { loadRecentFiles, recordOpenedFile } from '../data/recent-files';
 import { requestPersistentStorage } from '../data/storage';
+import { el } from './dom';
+import { hideFileList, showFileList } from './screens/file-list';
+import { hideFileView, showFileView } from './screens/file-view';
+import { hideSignedOut, showSignedOut } from './screens/signed-out';
 
-function el(selector: string): HTMLElement {
-  const found = document.querySelector<HTMLElement>(selector);
-  if (!found) throw new Error(`Missing element: ${selector}`);
-  return found;
-}
-
+// Signed-in chrome (footer): the search bar and the tiny status line. The
+// screens themselves live in ./screens and render into <main id="screen">.
 const statusRow = el('#status-row');
 const status = el('#status');
 const connectButton = el('#connect');
 const disconnectButton = el('#disconnect');
-const search = el('#search');
-const footer = el('footer');
+const searchBar = el('#search');
 
-function showSignedOut(message: string): void {
-  status.textContent = message;
-  statusRow.classList.remove('status-connected');
-  connectButton.hidden = false;
-  connectButton.toggleAttribute('disabled', !appKey());
-  disconnectButton.hidden = true;
-  search.hidden = true;
-  footer.classList.add('signed-out');
+/** Signed-in home: the file list of recently opened files (a search replaces the list with its matches). */
+function showRecentFiles(): void {
+  showFileList({
+    entries: loadRecentFiles(),
+    onPick: (entry) => {
+      // TODO(open): fetch the file body from Dropbox, then showFileView({ path, text }).
+      recordOpenedFile(entry);
+      showFileView({ path: entry.path, text: '' });
+    },
+  });
 }
 
 function showConnected(account: Account): void {
+  hideSignedOut();
   status.textContent = `Connected as ${account.name.display_name}`;
   statusRow.classList.add('status-connected');
   connectButton.hidden = true;
   disconnectButton.hidden = false;
-  search.hidden = false;
-  footer.classList.remove('signed-out');
+  searchBar.hidden = false;
+  showRecentFiles();
+}
+
+/** Back to the splash, clearing whatever signed-in screen was showing. */
+function showSplash(message: string): void {
+  hideFileView();
+  hideFileList();
+  showSignedOut(message);
 }
 
 let renderInFlight: Promise<void> | undefined;
@@ -51,25 +61,23 @@ async function renderOnce(): Promise<void> {
   if (state.status === 'connected') {
     showConnected(state.account);
   } else if (state.status === 'error') {
-    showSignedOut(state.message);
+    showSplash(state.message);
   } else {
-    showSignedOut(state.status === 'no-app-key' ? 'Set DROPBOX_APP_KEY in .env to enable Dropbox.' : 'Not connected.');
+    showSplash(state.status === 'no-app-key' ? 'Set DROPBOX_APP_KEY in .env to enable Dropbox.' : 'Not connected.');
   }
 }
 
-connectButton.addEventListener('click', async () => {
-  connectButton.toggleAttribute('disabled', true);
-  try {
-    location.assign(await authorizeUrl());
-  } catch (error) {
-    showSignedOut(errorMessage(error));
-  }
-});
-
 disconnectButton.addEventListener('click', () => {
   disconnect();
-  showSignedOut('Not Connected.');
+  showSplash('Not Connected.');
 });
+
+// TODO(search): when the search bar is submitted, run the Dropbox
+// `files/search_v2` metadata query and route the result:
+//   exactly 1 match   -> showFileView(file)
+//   more than 1 match -> showFileList({ entries: matches, onPick: ..., emptyMessage: 'No matches.' })
+//   no matches        -> showFileList({ entries: [], onPick: ..., emptyMessage: 'No matches.' })
+//   cleared query     -> showRecentFiles()  (the list goes back to recently opened files)
 
 // On app resume, silently refresh the access token (if near expiry) and re-check the session.
 document.addEventListener('visibilitychange', () => {
@@ -80,3 +88,4 @@ document.addEventListener('visibilitychange', () => {
 
 void requestPersistentStorage();
 void render();
+
