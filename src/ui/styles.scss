@@ -172,6 +172,11 @@ footer {
   color: #fff;
 }
 
+/* Full-screen file view: the footer (search bar + status line) is hidden. */
+.viewing-file {
+  display: none;
+}
+
 .search {
   display: flex;
 }

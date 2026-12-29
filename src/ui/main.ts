@@ -16,6 +16,7 @@ import { hideSignedOut, showSignedOut } from './screens/signed-out';
 
 // Signed-in chrome (footer): the search bar and the tiny status line. The
 // screens themselves live in ./screens and render into <main id="screen">.
+const footer = el('footer');
 const statusRow = el('#status-row');
 const status = el('#status');
 const connectButton = el('#connect');
@@ -29,6 +30,8 @@ let activeSearch: FileRef[] | null = null;
 /** Open a file: fetch its contents from Dropbox by id, then show them in the file view. */
 async function showFile(file: FileRef): Promise<void> {
   const onClose = () => showFiles();
+  // Full-screen file view: the footer (search bar + status line) is hidden until the file is closed.
+  footer.classList.add('viewing-file');
   showFileView({ file, notice: 'Loading…', onClose });
   try {
     const text = await downloadFile(file);
@@ -40,6 +43,7 @@ async function showFile(file: FileRef): Promise<void> {
 
 /** Signed-in home: the file list — search results (while searching) over recent files. */
 function showFiles(): void {
+  footer.classList.remove('viewing-file');
   showFileList({
     search: activeSearch,
     recent: loadRecentFiles(),
@@ -63,6 +67,7 @@ function showConnected(account: Account): void {
 /** Back to the splash, clearing whatever signed-in screen was showing. */
 function showSplash(message: string): void {
   activeSearch = null;
+  footer.classList.remove('viewing-file');
   hideFileView();
   hideFileList();
   showSignedOut(message);
