@@ -2,6 +2,7 @@ $font-stack: system-ui, -apple-system, sans-serif;
 $mono-stack: ui-monospace, SFMono-Regular, Menlo, monospace;
 $accent: #841e86;
 $footer-bg: #0f3554;
+$splash-bg: #ffe679;
 $muted: #6b7c8c;
 
 body {
@@ -168,6 +169,7 @@ footer {
   display: grid;
   gap: 10px;
   padding: 10px 12px;
+  padding-bottom: 24px;
   background-color: $footer-bg;
   color: #fff;
 }
@@ -244,12 +246,15 @@ footer button {
   flex-shrink: 0;
 }
 
+/* The splash fills the whole screen, so it paints its own yellow background
+   instead of the footer's dark blue. */
 .signed-out {
   position: fixed;
   inset: 0;
   display: grid;
   place-content: center;
   padding: 24px;
+  background-color: $splash-bg;
 }
 
 .signed-out .dropbox {
@@ -261,7 +266,7 @@ footer button {
 
 /* Splash logo: the app icon, at most half the viewport wide but never under
    256px (the floor wins when 50vw is smaller, e.g. a phone), rounded like the
-   home screen icon so the square artwork reads as artwork on the dark blue. */
+   home screen icon so the square artwork reads as artwork on the yellow. */
 .splash-logo {
   display: block;
   min-width: 256px;
@@ -277,6 +282,7 @@ footer button {
 
 .signed-out .status-row {
   flex: none;
+  color: $footer-bg;
   font-size: 1.125rem;
 }
 

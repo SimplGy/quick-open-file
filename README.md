@@ -44,7 +44,7 @@ There are three screens: the signed-out splash, the file view, and the file list
 
 Shown whenever there is no `fast-open:dropbox-tokens` session — the `signed-out`, `no-app-key` and `error` forms of `resolveConnection()`.
 
-- The footer becomes the whole screen (`signed-out` on `<footer>`): dark blue, content centered vertically and horizontally.
+- The footer becomes the whole screen, with the content centered vertically and horizontally.
 - One line of copy (`Not connected.`, an auth error message, or `Set DROPBOX_APP_KEY in .env to enable Dropbox.`) above one big white **Connect Dropbox** button; the button is disabled when the app key is missing.
 - No search bar, no status bar, no main content: the Connect button is the only thing on screen, because it is the only thing the user can do.
 - Tapping **Connect Dropbox** writes the PKCE state and leaves for `https://www.dropbox.com/oauth2/authorize` (see the auth flow above).
