@@ -9,7 +9,6 @@
     "preview": "vite preview",
     "shot": "node scripts/shot.mjs",
     "icons": "node scripts/gen-icons.mjs",
-    "auth:check": "node scripts/dropbox-auth-check.mjs",
     "test": "vitest run"
   },
   "devDependencies": {
