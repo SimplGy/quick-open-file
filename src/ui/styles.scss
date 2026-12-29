@@ -99,14 +99,16 @@ h1 {
   box-sizing: border-box;
   flex: 1;
   min-height: 0;
-  padding: 16px;
+  /* generous vertical padding keeps the first/last row clear of the status bar
+     and home-indicator blur on native devices */
+  padding: 32px 16px;
   overflow-y: auto;
 }
 
 .file-section-title {
   margin: 0 0 8px;
   color: $muted;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -129,7 +131,7 @@ h1 {
 .file-row {
   display: block;
   width: 100%;
-  padding: 12px 14px;
+  padding: 14px 16px;
   border: 0;
   border-radius: 12px;
   background-color: #eef2f6;
@@ -141,7 +143,7 @@ h1 {
 
 .file-row-name {
   display: block;
-  font-size: 1rem;
+  font-size: 1.125rem;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -150,7 +152,7 @@ h1 {
   display: block;
   margin-top: 2px;
   color: $muted;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   overflow-wrap: anywhere;
 }
 
@@ -158,7 +160,7 @@ h1 {
   display: block;
   margin-top: 2px;
   color: $muted;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
 footer {
