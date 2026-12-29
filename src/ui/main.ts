@@ -9,7 +9,7 @@ import { loadRecentFiles, recordOpenedFile } from '../data/recent-files';
 import { recordSearch } from '../data/search-history';
 import { requestPersistentStorage } from '../data/storage';
 import { errorMessage } from '../utils/error';
-import { el } from './dom';
+import { el } from '../utils/dom';
 import { hideFileList, showFileList } from './screens/file-list';
 import { hideFileView, showFileView } from './screens/file-view';
 import { hideSignedOut, showSignedOut } from './screens/signed-out';

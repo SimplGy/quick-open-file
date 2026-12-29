@@ -13,8 +13,11 @@
  * edited without leaving the screen.
  */
 import type { FileRef } from '../../data/types/file';
-import { make, screenRoot } from '../dom';
+import { el, make } from '../../utils/dom';
 import { withoutExtension } from '../../utils/format';
+
+/** The <main> every signed-in screen renders into (index.html). */
+const root = el('#screen');
 
 export interface FileListOptions {
   /** Results for the active search; `null` when there is no search (no search-results section at all). */
@@ -27,8 +30,6 @@ export interface FileListOptions {
 
 /** Show the file list: the search results when searching, otherwise the recent files. */
 export function showFileList({ search, recent, onPick }: FileListOptions): void {
-  const root = screenRoot();
-
   if (search) {
     const results = make('section', 'file-section');
     results.append(make('h2', 'file-section-title', 'Search results'));
@@ -68,6 +69,6 @@ function rows(files: readonly FileRef[], onPick: (file: FileRef) => void): HTMLO
 
 /** Clear <main>. */
 export function hideFileList(): void {
-  screenRoot().replaceChildren();
+  root.replaceChildren();
 }
 

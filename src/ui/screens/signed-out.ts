@@ -9,7 +9,7 @@
  */
 import { appKey, authorizeUrl } from '../../data/dropbox/auth';
 import { errorMessage } from '../../utils/error';
-import { el } from '../dom';
+import { el } from '../../utils/dom';
 
 const footer = el('footer');
 const statusRow = el('#status-row');

@@ -7,8 +7,11 @@
  * stay in the footer (signed-in chrome, main.ts).
  */
 import type { FileRef } from '../../data/types/file';
-import { make, screenRoot } from '../dom';
+import { el, make } from '../../utils/dom';
 import { withoutExtension } from '../../utils/format';
+
+/** The <main> every signed-in screen renders into (index.html). */
+const root = el('#screen');
 
 export interface OpenFile {
   /** The file that was opened (Dropbox id, pretty name, optional display path). */
@@ -24,7 +27,7 @@ export interface OpenFile {
 /** Show a file (header + its text, or a notice while loading / on error), or the empty state when nothing is open. */
 export function showFileView(open?: OpenFile): void {
   if (!open) {
-    screenRoot().replaceChildren(make('p', 'screen-empty', 'No file open.'));
+    root.replaceChildren(make('p', 'screen-empty', 'No file open.'));
     return;
   }
   const closeButton = make('button', 'file-close', '×');
@@ -40,11 +43,11 @@ export function showFileView(open?: OpenFile): void {
 
   const article = make('article', 'file-view');
   article.append(header, body);
-  screenRoot().replaceChildren(article);
+  root.replaceChildren(article);
 }
 
 /** Clear <main>. */
 export function hideFileView(): void {
-  screenRoot().replaceChildren();
+  root.replaceChildren();
 }
 

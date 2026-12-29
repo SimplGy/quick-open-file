@@ -1,4 +1,6 @@
-/** Tiny DOM helpers shared by the UI layer. */
+/**
+ * Pure DOM helpers — stateless, no module dependencies, only `document`.
+ */
 
 /** `document.querySelector` that fails loudly when the markup is missing. */
 export function el<T extends HTMLElement = HTMLElement>(selector: string): T {
@@ -17,9 +19,4 @@ export function make<K extends keyof HTMLElementTagNameMap>(
   node.className = className;
   if (text !== undefined) node.textContent = text;
   return node;
-}
-
-/** The <main> every signed-in screen renders into (index.html). */
-export function screenRoot(): HTMLElement {
-  return el('#screen');
 }
