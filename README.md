@@ -40,13 +40,13 @@ Shown once you have picked a file to view (from the file list, or from a search 
 
 ### 3. File list
 
-The signed-in home screen: two stacked sections.
+The signed-in home screen shows one section — the search results while a search is active, the recent files otherwise.
 
-- **"Search results" (top, only while a search is active):** shown after a query is submitted; with no search this whole section is not rendered at all. Each row shows the matching file's `name`; tapping one opens that file in the file view (screen 2). A search with zero matches shows `No results.` under the heading.
-- **"Recent files" (below):** the recently opened files, newest first — a stack of the last `MAX_RECENT_FILES` (30) opened files in `localStorage` under `fast-open:opened` (`src/data/recent-files.ts`; the Dropbox file id is the identity, so reopening a file moves it to the front instead of duplicating it). The whole section is left out when there are no recent files (a fresh install before any file has been opened) — so on that first run the screen has no sections at all.
-- **Rows:** one tappable button per file showing its name (`file.name`); the path and match highlighting are later refinements.
-- The search bar and status line stay pinned in the footer, so the query can be edited without leaving the screen; submitting an empty query clears the active search, leaving only the recent-files section.
-- `showFileList({ search, recent, onPick })`: `search` is the active query's `FileRef[]` or `null` (no search section), `recent` is the recent-files stack (section omitted when empty), `onPick(file)` fires on tap. Entries are `FileRef`s (`src/data/types/file.d.ts`): Dropbox file `id`, pretty `name`, optional `path`, and `lastUpdatedAt` (integer epoch ms of the last server check — `0` means never checked). Opening a row's file body is still a TODO.
+- **"Search results" (only while a search is active):** shown after a query is submitted; recent files are not shown at all while searching. Tapping a row opens that file in the file view (screen 2). A search with zero matches shows `No results.` under the heading.
+- **"Recent files" (only when there is no active search):** the recently opened files, newest first — a stack of the last `MAX_RECENT_FILES` (30) opened files in `localStorage` under `fast-open:opened` (`src/data/recent-files.ts`; the Dropbox file id is the identity, so reopening a file moves it to the front instead of duplicating it). The whole section is left out when there are no recent files (a fresh install before any file has been opened) — so on that first run the screen is empty.
+- **Rows:** one tappable button per file — the file name **without its extension** as the bold title (`Recipe - Thai Green Curry`), with the full path in small muted text underneath, file name and extension included (`/_vault/…/Recipe - Thai Green Curry.md`). A file with no `path` falls back to its full name in the subtitle. Match highlighting is a later refinement.
+- The search bar and status line stay pinned in the footer, so the query can be edited without leaving the screen; submitting an empty query clears the active search, so the recent-files section comes back.
+- `showFileList({ search, recent, onPick })`: `search` is the active query's `FileRef[]` or `null` (show recent files instead), `recent` is the recent-files stack (ignored while searching, omitted when empty), `onPick(file)` fires on tap. Entries are `FileRef`s (`src/data/types/file.d.ts`): Dropbox file `id`, pretty `name`, optional `path`, and `lastUpdatedAt` (integer epoch ms of the last server check — `0` means never checked). Opening a row's file body is still a TODO.
 
 ### Screen flow
 

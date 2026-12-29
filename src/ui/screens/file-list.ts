@@ -1,12 +1,12 @@
 /**
  * Screen 3 — file list.
  *
- * The signed-in home screen: two stacked sections.
- *  - "Search results" — only while a search is active (`search` is non-null);
- *    with no search the whole section is left out. No matches shows `No results.`.
- *  - "Recent files" — the recently opened files, newest first
- *    (`src/data/recent-files.ts`); the whole section is left out when there are
- *    none (the initial state of a fresh install).
+ * The signed-in home screen shows one of two sections, never both:
+ *  - "Search results" — while a search is active (`search` is non-null). No
+ *    matches shows `No results.`; recent files are not shown at all.
+ *  - "Recent files" — only when there is no active search: the recently opened
+ *    files, newest first (`src/data/recent-files.ts`). Left out when there are
+ *    none (the initial state of a fresh install), leaving the screen empty.
  * Each row shows the file name without its extension, with the full path (file
  * name + extension included) in small text below it; tapping it opens that file
  * (screen 2). The search bar stays pinned in the footer, so the query can be
@@ -18,30 +18,32 @@ import { make, screenRoot } from '../dom';
 export interface FileListOptions {
   /** Results for the active search; `null` when there is no search (no search-results section at all). */
   search: readonly FileRef[] | null;
-  /** Recently opened files; the section is left out entirely when this is empty. */
+  /** Recently opened files; only shown while there is no active search, and left out entirely when empty. */
   recent: readonly FileRef[];
   /** Called with the file the user tapped. */
   onPick: (file: FileRef) => void;
 }
 
-/** Show the file list: search results on top (when searching), then recent files. */
+/** Show the file list: the search results when searching, otherwise the recent files. */
 export function showFileList({ search, recent, onPick }: FileListOptions): void {
-  const sections: HTMLElement[] = [];
+  const root = screenRoot();
 
   if (search) {
     const results = make('section', 'file-section');
     results.append(make('h2', 'file-section-title', 'Search results'));
     results.append(search.length === 0 ? make('p', 'file-section-empty', 'No results.') : rows(search, onPick));
-    sections.push(results);
+    root.replaceChildren(results);
+    return;
   }
 
-  if (recent.length > 0) {
-    const recents = make('section', 'file-section');
-    recents.append(make('h2', 'file-section-title', 'Recent files'), rows(recent, onPick));
-    sections.push(recents);
+  if (recent.length === 0) {
+    root.replaceChildren();
+    return;
   }
 
-  screenRoot().replaceChildren(...sections);
+  const recents = make('section', 'file-section');
+  recents.append(make('h2', 'file-section-title', 'Recent files'), rows(recent, onPick));
+  root.replaceChildren(recents);
 }
 
 /** `todo.txt` -> `todo`, `archive.tar.gz` -> `archive.tar`, `.gitignore` -> `.gitignore`. */
