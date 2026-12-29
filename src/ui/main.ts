@@ -128,6 +128,13 @@ searchInput.addEventListener('keydown', (event) => {
   void runSearch(searchInput.value);
 });
 
+// The native clear (×) on a `type="search"` input empties the field without an
+// Enter keypress. An empty field means "no search": clear the results so the
+// file list goes back to recent files.
+searchInput.addEventListener('input', () => {
+  if (searchInput.value.trim() === '' && activeSearch !== null) void runSearch('');
+});
+
 // On app resume, silently refresh the access token (if near expiry) and re-check the session.
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
