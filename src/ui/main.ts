@@ -27,12 +27,13 @@ let activeSearch: FileRef[] | null = null;
 
 /** Open a file: fetch its contents from Dropbox by id, then show them in the file view. */
 async function showFile(file: FileRef): Promise<void> {
-  showFileView({ file, notice: 'Loading…' });
+  const onClose = () => showFiles();
+  showFileView({ file, notice: 'Loading…', onClose });
   try {
     const text = await downloadFile(file);
-    showFileView({ file, text });
+    showFileView({ file, text, onClose });
   } catch (error) {
-    showFileView({ file, notice: `Could not load the file: ${errorMessage(error)}` });
+    showFileView({ file, notice: `Could not load the file: ${errorMessage(error)}`, onClose });
   }
 }
 

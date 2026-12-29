@@ -14,6 +14,7 @@
  */
 import type { FileRef } from '../../data/types/file';
 import { make, screenRoot } from '../dom';
+import { withoutExtension } from '../../utils/format';
 
 export interface FileListOptions {
   /** Results for the active search; `null` when there is no search (no search-results section at all). */
@@ -44,12 +45,6 @@ export function showFileList({ search, recent, onPick }: FileListOptions): void 
   const recents = make('section', 'file-section');
   recents.append(make('h2', 'file-section-title', 'Recent files'), rows(recent, onPick));
   root.replaceChildren(recents);
-}
-
-/** `todo.txt` -> `todo`, `archive.tar.gz` -> `archive.tar`, `.gitignore` -> `.gitignore`. */
-function withoutExtension(name: string): string {
-  const dot = name.lastIndexOf('.');
-  return dot > 0 ? name.slice(0, dot) : name;
 }
 
 /** One tappable row per file: the name without its extension, the full path underneath. */
