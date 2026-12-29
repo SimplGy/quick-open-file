@@ -129,11 +129,13 @@ searchInput.addEventListener('keydown', (event) => {
 });
 
 // The native clear (×) on a `type="search"` input empties the field without an
-// Enter keypress. An empty field means "no search": clear the results so the
-// file list goes back to recent files.
-searchInput.addEventListener('input', () => {
+// Enter keypress — WebKit fires `input` + `search` when it is clicked. An empty
+// field means "no search": clear the results so the list goes back to recent files.
+const clearEmptySearch = () => {
   if (searchInput.value.trim() === '' && activeSearch !== null) void runSearch('');
-});
+};
+searchInput.addEventListener('input', clearEmptySearch);
+searchInput.addEventListener('search', clearEmptySearch);
 
 // On app resume, silently refresh the access token (if near expiry) and re-check the session.
 document.addEventListener('visibilitychange', () => {
