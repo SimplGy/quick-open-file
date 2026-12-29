@@ -11,13 +11,13 @@
  * Entries are `FileRef`s (`./types/file.d.ts`): the Dropbox file `id` is the
  * identity, `name` is the pretty file name, `path` is the optional display path,
  * and `lastUpdatedAt` is the epoch-ms timestamp of the last server check.
+ * Persistence goes through `./localstore`, which owns the key.
  */
+import { getItem, setItem } from './localstore';
 import type { FileRef } from './types/file';
 
 /** How many recently opened files are kept. Anything older is evicted. */
 export const MAX_RECENT_FILES = 30;
-
-const RECENT_FILES_KEY = 'recent:files';
 
 /** Trimmed FileRef, or undefined when the entry is unusable (no id/name or no integer lastUpdatedAt). */
 function cleanFileRef(entry: unknown): FileRef | undefined {
@@ -53,14 +53,7 @@ export function pushRecentFile(files: readonly FileRef[], file: FileRef, limit =
 
 /** The stored recent files, newest first. Absent/corrupt storage reads as empty. */
 export function loadRecentFiles(): FileRef[] {
-  const raw = localStorage.getItem(RECENT_FILES_KEY);
-  if (!raw) return [];
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return [];
-  }
+  const parsed = getItem('openedFiles');
   if (!Array.isArray(parsed)) return [];
   const files: FileRef[] = [];
   for (const entry of parsed) {
@@ -71,7 +64,7 @@ export function loadRecentFiles(): FileRef[] {
 }
 
 function saveRecentFiles(files: FileRef[]): void {
-  localStorage.setItem(RECENT_FILES_KEY, JSON.stringify(files));
+  setItem('openedFiles', files);
 }
 
 /**

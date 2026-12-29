@@ -1,4 +1,5 @@
 import { randomString, s256Challenge } from './pkce';
+import { getItem, removeItem, setItem } from '../localstore';
 import type { TokenSet } from '../types/dropbox';
 
 /**
@@ -26,7 +27,6 @@ const TOKEN_ENDPOINT = 'https://api.dropboxapi.com/oauth2/token';
 
 const CODE_VERIFIER_KEY = 'dropbox:pkce_verifier';
 const OAUTH_STATE_KEY = 'dropbox:oauth_state';
-const TOKENS_KEY = 'dropbox:tokens';
 
 /** Refresh this long before the access token actually expires. */
 const SECONDS = 1000;
@@ -57,17 +57,11 @@ export function redirectUri(): string {
 }
 
 function loadTokens(): TokenSet | undefined {
-  const raw = localStorage.getItem(TOKENS_KEY);
-  if (!raw) return undefined;
-  try {
-    return JSON.parse(raw) as TokenSet;
-  } catch {
-    return undefined;
-  }
+  return getItem('dropboxTokens') as TokenSet | undefined;
 }
 
 function saveTokens(tokens: TokenSet): void {
-  localStorage.setItem(TOKENS_KEY, JSON.stringify(tokens));
+  setItem('dropboxTokens', tokens);
 }
 
 export function isConnected(): boolean {
@@ -75,7 +69,7 @@ export function isConnected(): boolean {
 }
 
 export function disconnect(): void {
-  localStorage.removeItem(TOKENS_KEY);
+  removeItem('dropboxTokens');
 }
 
 /** Step 1 — the Dropbox authorization URL (PKCE: S256 challenge of a random verifier). */

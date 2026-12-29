@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { stubStorage } from '../../tests/mocks/globals';
+import { STORAGE_KEYS, getItem } from './localstore';
 import { MAX_SEARCH_HISTORY, loadSearchHistory, pushSearch, recordSearch } from './search-history';
 
-const KEY = 'search:history';
-const stored = () => JSON.parse(localStorage.getItem(KEY) ?? 'null');
+/** What is currently persisted as the search history (undefined when nothing is). */
+const stored = () => getItem('searchHistory');
 /** `count` distinct entries, newest first: ['q1', 'q2', ...]. */
 const queries = (count: number, prefix = 'q') => Array.from({ length: count }, (_, index) => `${prefix}${index + 1}`);
 
@@ -84,7 +85,7 @@ describe('recordSearch() / loadSearchHistory(): persisted search memory', () => 
     expect(loadSearchHistory()).toEqual([]);
   });
 
-  it('persists every search newest-first under search:history', () => {
+  it('persists every search newest-first in the localstore', () => {
     recordSearch('annual report');
     recordSearch('todo');
     expect(stored()).toEqual(['todo', 'annual report']);
@@ -126,7 +127,7 @@ describe('recordSearch() / loadSearchHistory(): persisted search memory', () => 
 
   it('does not write anything for an empty query when storage is empty', () => {
     recordSearch('  ');
-    expect(localStorage.getItem(KEY)).toBeNull();
+    expect(localStorage.length).toBe(0);
   });
 
   it.each([
@@ -135,17 +136,17 @@ describe('recordSearch() / loadSearchHistory(): persisted search memory', () => 
     ['a JSON number', '42'],
     ['a JSON string', JSON.stringify('docs')],
   ])('reads a corrupted stored value as empty (%s)', (_label, raw) => {
-    localStorage.setItem(KEY, raw);
+    localStorage.setItem(STORAGE_KEYS.searchHistory, raw);
     expect(loadSearchHistory()).toEqual([]);
   });
 
   it('drops non-string entries from a stored array', () => {
-    localStorage.setItem(KEY, JSON.stringify(['ok', 42, null, { query: 'docs' }, 'also ok']));
+    localStorage.setItem(STORAGE_KEYS.searchHistory, JSON.stringify(['ok', 42, null, { query: 'docs' }, 'also ok']));
     expect(loadSearchHistory()).toEqual(['ok', 'also ok']);
   });
 
   it('caps a hand-widened stored array at the limit', () => {
-    localStorage.setItem(KEY, JSON.stringify(queries(MAX_SEARCH_HISTORY + 5)));
+    localStorage.setItem(STORAGE_KEYS.searchHistory, JSON.stringify(queries(MAX_SEARCH_HISTORY + 5)));
     expect(loadSearchHistory()).toHaveLength(MAX_SEARCH_HISTORY);
   });
 });

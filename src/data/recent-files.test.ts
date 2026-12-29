@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { stubStorage } from '../../tests/mocks/globals';
+import { STORAGE_KEYS, getItem } from './localstore';
 import type { FileRef } from './types/file';
 import { MAX_RECENT_FILES, loadRecentFiles, pushRecentFile, recordOpenedFile } from './recent-files';
 
-const KEY = 'recent:files';
-const stored = () => JSON.parse(localStorage.getItem(KEY) ?? 'null');
+/** What is currently persisted as the recent files (undefined when nothing is). */
+const stored = () => getItem('openedFiles');
 /** A FileRef whose Dropbox id is derived from its name, with `/notes/<name>` as path unless given. */
 const file = (name: string, path: string = `/notes/${name}`, lastUpdatedAt = 1_700_000_000_000): FileRef => ({
   id: `id:${name}`,
@@ -141,7 +142,7 @@ describe('recordOpenedFile() / loadRecentFiles(): persisted recent files', () =>
     expect(loadRecentFiles()).toEqual([]);
   });
 
-  it('persists every opened file newest-first under recent:files', () => {
+  it('persists every opened file newest-first in the localstore', () => {
     recordOpenedFile(file('annual.txt'));
     recordOpenedFile(file('todo.txt'));
     expect(stored()).toEqual([file('todo.txt'), file('annual.txt')]);
@@ -195,7 +196,7 @@ describe('recordOpenedFile() / loadRecentFiles(): persisted recent files', () =>
 
   it('does not write anything for an unusable entry when storage is empty', () => {
     recordOpenedFile({ id: '', name: 'x.txt', lastUpdatedAt: 1 });
-    expect(localStorage.getItem(KEY)).toBeNull();
+    expect(localStorage.length).toBe(0);
   });
 
   it.each([
@@ -204,13 +205,13 @@ describe('recordOpenedFile() / loadRecentFiles(): persisted recent files', () =>
     ['a JSON number', '42'],
     ['a JSON string', JSON.stringify('todo.txt')],
   ])('reads a corrupted stored value as empty (%s)', (_label, raw) => {
-    localStorage.setItem(KEY, raw);
+    localStorage.setItem(STORAGE_KEYS.openedFiles, raw);
     expect(loadRecentFiles()).toEqual([]);
   });
 
   it('drops unusable entries (old shapes, bad ids, missing/invalid lastUpdatedAt)', () => {
     localStorage.setItem(
-      KEY,
+      STORAGE_KEYS.openedFiles,
       JSON.stringify([
         { id: 'id:ok', name: 'ok.txt', path: '/ok.txt', lastUpdatedAt: 1735689600123 },
         { name: 'legacy.txt', path: '/legacy.txt' },
@@ -239,7 +240,7 @@ describe('recordOpenedFile() / loadRecentFiles(): persisted recent files', () =>
   });
 
   it('caps a hand-widened stored array at the limit', () => {
-    localStorage.setItem(KEY, JSON.stringify(files(MAX_RECENT_FILES + 5)));
+    localStorage.setItem(STORAGE_KEYS.openedFiles, JSON.stringify(files(MAX_RECENT_FILES + 5)));
     expect(loadRecentFiles()).toHaveLength(MAX_RECENT_FILES);
   });
 });

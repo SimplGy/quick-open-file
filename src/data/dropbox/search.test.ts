@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubStorage } from '../../../tests/mocks/globals';
 import { API_BASE_URL, TOKEN_URL, apiErrors, json, mockDropboxFetch, refreshSuccess } from '../../../tests/mocks/dropbox';
+import { setItem } from '../localstore';
 import { MAX_SEARCH_RESULTS, searchFiles } from './search';
 
 const SEARCH_URL = `${API_BASE_URL}/files/search_v2`;
-const TOKENS_KEY = 'dropbox:tokens';
 
 const seedTokens = (tokens: { accessToken: string; refreshToken: string; expiresAt: number }) =>
-  localStorage.setItem(TOKENS_KEY, JSON.stringify(tokens));
+  setItem('dropboxTokens', tokens);
 const freshTokens = () => ({ accessToken: 'AT-FRESH', refreshToken: 'RT-1', expiresAt: Date.now() + 3 * 3600_000 });
 
 /** A files.FileMetadata payload as files/search_v2 returns it. */

@@ -10,19 +10,19 @@ import {
   mockDropboxFetch,
   refreshSuccess,
 } from '../../../tests/mocks/dropbox';
+import { getItem, setItem } from '../localstore';
+import type { TokenSet } from '../types/dropbox';
 import { s256Challenge } from './pkce';
 import { AuthRevokedError, authorizeUrl, completeLogin, getAccessToken, isConnected } from './auth';
 
-const TOKENS_KEY = 'dropbox:tokens';
 const VERIFIER_KEY = 'dropbox:pkce_verifier';
 const STATE_KEY = 'dropbox:oauth_state';
 const REDIRECT_URI = 'https://www.simple.gy/quick-open-file/';
 
 let browser: ReturnType<typeof stubGlobals>;
 
-const seedTokens = (tokens: { accessToken: string; refreshToken: string; expiresAt: number }) =>
-  localStorage.setItem(TOKENS_KEY, JSON.stringify(tokens));
-const storedTokens = () => JSON.parse(localStorage.getItem(TOKENS_KEY) ?? 'null');
+const seedTokens = (tokens: TokenSet) => setItem('dropboxTokens', tokens);
+const storedTokens = () => (getItem('dropboxTokens') as TokenSet) ?? null;
 const freshTokens = () => ({
   accessToken: 'AT-FRESH',
   refreshToken: 'RT-1',

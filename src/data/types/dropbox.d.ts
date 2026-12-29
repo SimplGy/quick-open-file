@@ -1,4 +1,4 @@
-/** Dropbox account and session shapes (storage: `dropbox:tokens`). */
+/** Dropbox account and session shapes (storage: `fast-open:dropbox-tokens`). */
 
 /** Dropbox account from `users/get_current_account` (the fields the app uses). */
 export interface Account {
@@ -9,7 +9,7 @@ export interface Account {
   };
 }
 
-/** The durable Dropbox session stored in `localStorage` under `dropbox:tokens`. */
+/** The durable Dropbox session stored in `localStorage` under `fast-open:dropbox-tokens`. */
 export interface TokenSet {
   accessToken: string;
   refreshToken: string;

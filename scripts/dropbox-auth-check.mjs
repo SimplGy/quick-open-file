@@ -512,7 +512,7 @@ async function run() {
   check('DROPBOX_APP_KEY is configured', !/set dropbox_app_key/i.test(start.status ?? ''), start.status ?? '');
   check(
     'starts signed out with no stored session',
-    start.status === 'Not connected.' && start.localStorage['dropbox:tokens'] === undefined,
+    start.status === 'Not connected.' && start.localStorage['fast-open:dropbox-tokens'] === undefined,
     start.status ?? '',
   );
   check(
@@ -582,9 +582,9 @@ async function run() {
   check('login round trip completes: footer shows "Connected as <Name>"', /^Connected as .+$/.test(statusText), statusText);
 
   const connected = await snapshot();
-  const tokens = JSON.parse(connected.localStorage['dropbox:tokens'] ?? 'null');
+  const tokens = JSON.parse(connected.localStorage['fast-open:dropbox-tokens'] ?? 'null');
   check(
-    'dropbox:tokens saved with accessToken + refreshToken + expiresAt',
+    'fast-open:dropbox-tokens saved with accessToken + refreshToken + expiresAt',
     Boolean(tokens?.accessToken) && Boolean(tokens?.refreshToken) && Number.isFinite(tokens?.expiresAt),
     tokens ? Object.keys(tokens).join(',') : 'missing',
   );
@@ -604,7 +604,7 @@ async function run() {
   await reload();
   const afterReloadStatus = await waitForStatus(/^Connected as /, 30000).catch(currentStatus);
   const afterReload = await snapshot();
-  const tokensAfterReload = JSON.parse(afterReload.localStorage['dropbox:tokens'] ?? 'null');
+  const tokensAfterReload = JSON.parse(afterReload.localStorage['fast-open:dropbox-tokens'] ?? 'null');
   check(
     'session survives a reload (still connected, same tokens)',
     afterReloadStatus === statusText && tokensAfterReload?.accessToken === tokens.accessToken,
@@ -619,15 +619,15 @@ async function run() {
 
   // 7. Silent refresh: age the stored access token, reload, expect a refresh + still connected.
   await evaluate(`(() => {
-    const tokens = JSON.parse(localStorage.getItem('dropbox:tokens'));
+    const tokens = JSON.parse(localStorage.getItem('fast-open:dropbox-tokens'));
     tokens.expiresAt = Date.now() - 1000;
-    localStorage.setItem('dropbox:tokens', JSON.stringify(tokens));
+    localStorage.setItem('fast-open:dropbox-tokens', JSON.stringify(tokens));
     return true;
   })()`);
   await reload();
   const afterRefreshStatus = await waitForStatus(/^Connected as /, 30000).catch(currentStatus);
   const refreshed = await snapshot();
-  const tokensAfterRefresh = JSON.parse(refreshed.localStorage['dropbox:tokens'] ?? 'null');
+  const tokensAfterRefresh = JSON.parse(refreshed.localStorage['fast-open:dropbox-tokens'] ?? 'null');
   check(
     'expired access token is refreshed silently on startup and the UI stays connected',
     afterRefreshStatus === statusText &&
@@ -655,8 +655,8 @@ async function run() {
   await evaluate(`document.querySelector('#disconnect').click(); true`);
   const signedOut = await snapshot();
   check(
-    'Disconnect removes dropbox:tokens and offers Connect again',
-    signedOut.localStorage['dropbox:tokens'] === undefined &&
+    'Disconnect removes fast-open:dropbox-tokens and offers Connect again',
+    signedOut.localStorage['fast-open:dropbox-tokens'] === undefined &&
       /not connected/i.test(signedOut.status ?? '') &&
       signedOut.connect?.hidden === false,
     signedOut.status ?? '',
@@ -666,10 +666,10 @@ async function run() {
   const stillSignedOut = await snapshot();
   check(
     'signed-out state persists across a reload',
-    stillSignedOut.localStorage['dropbox:tokens'] === undefined && /not connected/i.test(stillSignedOut.status ?? ''),
+    stillSignedOut.localStorage['fast-open:dropbox-tokens'] === undefined && /not connected/i.test(stillSignedOut.status ?? ''),
     stillSignedOut.status ?? '',
   );
-  await evaluate(`localStorage.setItem('dropbox:tokens', ${JSON.stringify(JSON.stringify(tokensAfterRefresh))}); true`);
+  await evaluate(`localStorage.setItem('fast-open:dropbox-tokens', ${JSON.stringify(JSON.stringify(tokensAfterRefresh))}); true`);
   await reload();
   const restored = await waitForStatus(/^Connected as /, 30000).catch(currentStatus);
   check('session restored after the Disconnect check', restored === statusText, restored);

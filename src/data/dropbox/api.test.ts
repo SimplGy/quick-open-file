@@ -9,14 +9,13 @@ import {
   refreshSuccess,
   tokenErrors,
 } from '../../../tests/mocks/dropbox';
+import { getItem, setItem } from '../localstore';
+import type { TokenSet } from '../types/dropbox';
 import { AuthRevokedError, isConnected } from './auth';
 import { getCurrentAccount } from './api';
 
-const TOKENS_KEY = 'dropbox:tokens';
-
-const seedTokens = (tokens: { accessToken: string; refreshToken: string; expiresAt: number }) =>
-  localStorage.setItem(TOKENS_KEY, JSON.stringify(tokens));
-const storedTokens = () => JSON.parse(localStorage.getItem(TOKENS_KEY) ?? 'null');
+const seedTokens = (tokens: TokenSet) => setItem('dropboxTokens', tokens);
+const storedTokens = () => (getItem('dropboxTokens') as TokenSet) ?? null;
 const freshTokens = () => ({
   accessToken: 'AT-FRESH',
   refreshToken: 'RT-1',

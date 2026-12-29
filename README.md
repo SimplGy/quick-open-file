@@ -21,7 +21,7 @@ There are three screens: the signed-out splash, the file view, and the file list
 
 ### 1. Not logged in (splash screen)
 
-Shown whenever there is no `dropbox:tokens` session — the `signed-out`, `no-app-key` and `error` forms of `resolveConnection()`.
+Shown whenever there is no `fast-open:dropbox-tokens` session — the `signed-out`, `no-app-key` and `error` forms of `resolveConnection()`.
 
 - The footer becomes the whole screen (`signed-out` on `<footer>`): dark blue, content centered vertically and horizontally.
 - One line of copy (`Not connected.`, an auth error message, or `Set DROPBOX_APP_KEY in .env to enable Dropbox.`) above one big white **Connect Dropbox** button; the button is disabled when the app key is missing.
@@ -34,7 +34,7 @@ Shown once you have picked a file to view (from the file list, or from a search 
 
 - **Main area:** the text contents of the picked file, full width and scrollable (`showFileView({ file, text })` renders a header — the file's display path, or its pretty name when it has no path — plus `<pre>` text into `<main id="screen">`; with no file open it shows the `No file open.` empty state). Nothing loads files from Dropbox yet.
 - **Persistent bottom stack** (always visible while signed in, fixed to the bottom so it sits below the main area):
-  1. **Search bar** — a `<search>` landmark with one big input (`placeholder="Search"`), `autocomplete="off"`, `autocorrect="off"`, `autocapitalize="off"`, `spellcheck="false"`. No suggestions and no corrections: the query can be anything the user types. Submitting it (Enter) records the query in the recent searches (`search:history`), asks Dropbox `files/search_v2` for **filename matches only** (`options: { filename_only: true, max_results: 10 }`, `src/data/dropbox/search.ts`), and shows the matches in the file list's "Search results" section (`searchFiles()` returns `{ files, raw }`; both are still logged to the console). Submitting an empty query clears the active search.
+  1. **Search bar** — a `<search>` landmark with one big input (`placeholder="Search"`), `autocomplete="off"`, `autocorrect="off"`, `autocapitalize="off"`, `spellcheck="false"`. No suggestions and no corrections: the query can be anything the user types. Submitting it (Enter) records the query in the recent searches (`fast-open:searches`), asks Dropbox `files/search_v2` for **filename matches only** (`options: { filename_only: true, max_results: 10 }`, `src/data/dropbox/search.ts`), and shows the matches in the file list's "Search results" section (`searchFiles()` returns `{ files, raw }`; both are still logged to the console). Submitting an empty query clears the active search.
   2. **Status line** — one tiny muted line, left-aligned: `Connected as <Name> (Disconnect)`, with `Disconnect` styled as an underlined link. `#status` holds just the name text; the parentheses are CSS around the link button.
 - **Disconnect** in the status line clears the session and returns to screen 1.
 
@@ -43,7 +43,7 @@ Shown once you have picked a file to view (from the file list, or from a search 
 The signed-in home screen: two stacked sections.
 
 - **"Search results" (top, only while a search is active):** shown after a query is submitted; with no search this whole section is not rendered at all. Each row shows the matching file's `name`; tapping one opens that file in the file view (screen 2). A search with zero matches shows `No results.` under the heading.
-- **"Recent files" (below):** the recently opened files, newest first — a stack of the last `MAX_RECENT_FILES` (30) opened files in `localStorage` under `recent:files` (`src/data/recent-files.ts`; the Dropbox file id is the identity, so reopening a file moves it to the front instead of duplicating it). The whole section is left out when there are no recent files (a fresh install before any file has been opened) — so on that first run the screen has no sections at all.
+- **"Recent files" (below):** the recently opened files, newest first — a stack of the last `MAX_RECENT_FILES` (30) opened files in `localStorage` under `fast-open:opened` (`src/data/recent-files.ts`; the Dropbox file id is the identity, so reopening a file moves it to the front instead of duplicating it). The whole section is left out when there are no recent files (a fresh install before any file has been opened) — so on that first run the screen has no sections at all.
 - **Rows:** one tappable button per file showing its name (`file.name`); the path and match highlighting are later refinements.
 - The search bar and status line stay pinned in the footer, so the query can be edited without leaving the screen; submitting an empty query clears the active search, leaving only the recent-files section.
 - `showFileList({ search, recent, onPick })`: `search` is the active query's `FileRef[]` or `null` (no search section), `recent` is the recent-files stack (section omitted when empty), `onPick(file)` fires on tap. Entries are `FileRef`s (`src/data/types/file.d.ts`): Dropbox file `id`, pretty `name`, optional `path`, and `lastUpdatedAt` (integer epoch ms of the last server check — `0` means never checked). Opening a row's file body is still a TODO.
@@ -80,7 +80,7 @@ The app is a public OAuth client: Authorization Code flow with PKCE and `token_a
 
 | Key | Where | Lifetime | What it is |
 |---|---|---|---|
-| `dropbox:tokens` | `localStorage` | until `disconnect()` or storage eviction | `{ accessToken, refreshToken, expiresAt }` — the durable session |
+| `fast-open:dropbox-tokens` | `localStorage` | until `disconnect()` or storage eviction | `{ accessToken, refreshToken, expiresAt }` — the durable session |
 | `dropbox:pkce_verifier` | `sessionStorage` | only during a login round trip | PKCE secret for the current login attempt |
 | `dropbox:oauth_state` | `sessionStorage` | only during a login round trip | CSRF `state` echoed back by Dropbox |
 
@@ -88,7 +88,7 @@ Access tokens expire after `expires_in` (14,400 s = 4 h) and are renewed silentl
 
 ### Auth states
 
-| State | `dropbox:tokens` | What the UI shows | Next |
+| State | `fast-open:dropbox-tokens` | What the UI shows | Next |
 |---|---|---|---|
 | **A. No app key** | — | `Set DROPBOX_APP_KEY in .env to enable Dropbox.`, Connect disabled | set key, reload |
 | **B. Never tried** | absent | `Not connected.` + Connect button | click Connect → C |
@@ -218,11 +218,11 @@ flowchart LR
 - **E** — `resolveConnection()` → `getCurrentAccount()` → `rpc()` → `getAccessToken()` returns the stored access token unchanged; result `{ status: 'connected', account }`.
 - **F** — `getAccessToken()` sees `now ≥ expiresAt − 5 min` (or an empty stored refresh token, which is treated as revoked) → `refresh()` → POST `grant_type=refresh_token` → `saveTokens(...)` (keeps the old refresh token unless Dropbox returns a new one) → request proceeds.
 - **G** — `rpc()` gets a 401 whose body names `expired_access_token` / `invalid_access_token` → `getAccessToken(true)` forces one refresh → the same request is retried once. Any other 401 (e.g. `missing_scope`) is thrown as an error without touching tokens.
-- **H** — a refresh returns `400 invalid_grant` → `AuthRevokedError` → `getAccessToken()` calls `disconnect()` (deletes `dropbox:tokens`) → UI shows `Dropbox access was revoked; connect again.` + Connect.
+- **H** — a refresh returns `400 invalid_grant` → `AuthRevokedError` → `getAccessToken()` calls `disconnect()` (deletes `fast-open:dropbox-tokens`) → UI shows `Dropbox access was revoked; connect again.` + Connect.
 
 ### Notes / quirks
 
-- **Old tokens are never deleted by the login round trip.** A failed callback (`error=`, state mismatch, rejected code) leaves `dropbox:tokens` exactly as it was; it only surfaces an error message.
+- **Old tokens are never deleted by the login round trip.** A failed callback (`error=`, state mismatch, rejected code) leaves `fast-open:dropbox-tokens` exactly as it was; it only surfaces an error message.
 - **Tokens are deleted in exactly two places:** the Disconnect button, and `getAccessToken()` when Dropbox rejects a refresh with `400 invalid_grant` (or the stored refresh token is empty). A network failure during refresh does not clear tokens.
 - **The callback URL is one-shot.** `completeLogin()` strips `?code`/`?error` from the URL and deletes the `sessionStorage` verifier + state *before* any network call, so a failed or repeated `render()` cannot re-process the same code.
 - **`render()` runs on startup and on every `visibilitychange` → visible.** `completeLogin()` is single-flight and `render()` is serialized, so overlapping startup + visibility triggers share one exchange instead of racing.
@@ -251,10 +251,10 @@ The request-level tests assert the documented contract exactly: authorize URL ca
 2. Run `npm run auth:check` (options: `npm run auth:check -- <url>`, `--timeout <sec>` default 600, `--fresh` to wipe the dedicated Chrome profile, `--keep-session` to skip the Disconnect steps). Chrome launches with its own profile at `<tmpdir>/qof-auth-check-chrome`, so the Dropbox login cookie survives between runs.
 3. The script clears app storage, checks the signed-out UI, clicks **Connect**, and verifies the authorize URL (params, `state`, `code_challenge` recomputed from the verifier with `node:crypto`).
 4. It then **pauses**: sign in to Dropbox in the Chrome window and click **Allow**. It prints a heartbeat every 20s (with the page title/text, so a Dropbox error page is visible from the terminal) and resumes by itself when Dropbox redirects back.
-5. On return it verifies, in the browser: footer shows `Connected as …`, `dropbox:tokens` shape, `expiresAt ≈ now + 14400s`, callback query stripped, PKCE keys removed, exchange POST body (`grant_type=authorization_code`, `code_verifier` matches the browser's), and the `users/get_current_account` bearer call.
+5. On return it verifies, in the browser: footer shows `Connected as …`, `fast-open:dropbox-tokens` shape, `expiresAt ≈ now + 14400s`, callback query stripped, PKCE keys removed, exchange POST body (`grant_type=authorization_code`, `code_verifier` matches the browser's), and the `users/get_current_account` bearer call.
 6. Independently from Node: `grant_type=refresh_token` with the stored refresh token returns 200, and the refreshed access token calls `users/get_current_account` for the same account the footer shows.
 7. Reload → still connected with no extra token request; then the stored `expiresAt` is aged and the page reloaded → the silent refresh keeps it connected and keeps the refresh token.
-8. **Disconnect** → `dropbox:tokens` gone and it stays gone after a reload → then the session is restored so the app is left connected.
+8. **Disconnect** → `fast-open:dropbox-tokens` gone and it stays gone after a reload → then the session is restored so the app is left connected.
 
 Exit code is 0 only when every check passed; the full run log is written to `/tmp/qof-auth-check.log` (`AUTH_CHECK_LOG`), including a page + network dump on failure.
 
@@ -288,11 +288,13 @@ This app prioritizes a simple, flat key-value storage model rather than complex 
 
 - **Auth & session state:** Per-user Dropbox credentials (such as access and refresh tokens, plus any related OAuth metadata needed for renewal).
 - **Recent file index:** A bounded recency list mapping file IDs to metadata (such as names), sized around the last 10–30 opened files.
-- **Recent searches:** `search:history` — the last `MAX_SEARCH_HISTORY` (30) executed queries, newest first, JSON array of strings. Capped/evicted on every push (`src/data/search-history.ts`, tested by the co-located `src/data/search-history.test.ts`); a repeated query moves to the front instead of duplicating.
-- **Recent files:** `recent:files` — the last `MAX_RECENT_FILES` (30) opened files, newest first, JSON array of `{ id, name, path?, lastUpdatedAt }` (a `FileRef` from `src/data/types/file.d.ts`: Dropbox file id, pretty file name, optional display path, and the epoch-ms timestamp of the last server check). Capped/evicted on every open (`src/data/recent-files.ts`, tested by the co-located `src/data/recent-files.test.ts`); the Dropbox `id` is the identity, so reopening a file moves it to the front instead of duplicating it, and a rename or move refreshes the single entry's name and path. Entries without a valid integer `lastUpdatedAt` are dropped on read. This is what the file list shows when there is no search.
+- **Recent searches:** `fast-open:searches` — the last `MAX_SEARCH_HISTORY` (30) executed queries, newest first, JSON array of strings. Capped/evicted on every push (`src/data/search-history.ts`, tested by the co-located `src/data/search-history.test.ts`); a repeated query moves to the front instead of duplicating.
+- **Recent files:** `fast-open:opened` — the last `MAX_RECENT_FILES` (30) opened files, newest first, JSON array of `{ id, name, path?, lastUpdatedAt }` (a `FileRef` from `src/data/types/file.d.ts`: Dropbox file id, pretty file name, optional display path, and the epoch-ms timestamp of the last server check). Capped/evicted on every open (`src/data/recent-files.ts`, tested by the co-located `src/data/recent-files.test.ts`); the Dropbox `id` is the identity, so reopening a file moves it to the front instead of duplicating it, and a rename or move refreshes the single entry's name and path. Entries without a valid integer `lastUpdatedAt` are dropped on read. This is what the file list shows when there is no search.
 - **Recent file contents cache:** Keyed directly by file ID (e.g., `file:<id>:content`), capped to a small working set such as the 2 most recently opened files.
 
 Even when a value holds structured JSON (like a recency list or cached file entry), the storage layer itself stays uniform: key in, value out, with explicit pruning when lists exceed their cap.
+
+Every key and the JSON encoding live in one file: `src/data/localstore.ts` (the persistence service, tested by the co-located `src/data/localstore.test.ts`). It exposes `STORAGE_KEYS` plus `getItem(key)` / `setItem(key, value)` / `removeItem(key)` addressed by logical name (`'searchHistory'`, `'openedFiles'`, `'dropboxTokens'`); the data modules (`search-history.ts`, `recent-files.ts`, `dropbox/auth.ts`) and their tests go through it and never touch `localStorage` directly, so renaming a key is a one-file change.
 
 The shapes of those values live in `src/data/types/` as declaration files: `file.d.ts` (`FileRef` — Dropbox `id`, pretty `name`, optional `path`, `lastUpdatedAt` in epoch ms), `search.d.ts` (`SearchFilesResult` — mapped `files` plus Dropbox's `raw` response) and `dropbox.d.ts` (`Account`, `TokenSet`, `ConnectionState`). Every consumer pulls them in with `import type`, so the type files emit no runtime code.
 

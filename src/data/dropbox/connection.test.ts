@@ -11,20 +11,20 @@ import {
   refreshSuccess,
   tokenErrors,
 } from '../../../tests/mocks/dropbox';
+import { getItem, setItem } from '../localstore';
+import type { TokenSet } from '../types/dropbox';
 import { authorizeUrl, disconnect } from './auth';
 import { resolveConnection } from './connection';
 
-const TOKENS_KEY = 'dropbox:tokens';
 const VERIFIER_KEY = 'dropbox:pkce_verifier';
 const STATE_KEY = 'dropbox:oauth_state';
 const ACCOUNT_URL = `${API_BASE_URL}/users/get_current_account`;
 
 let browser: ReturnType<typeof stubGlobals>;
 
-const seedTokens = (tokens: { accessToken: string; refreshToken: string; expiresAt: number }) =>
-  localStorage.setItem(TOKENS_KEY, JSON.stringify(tokens));
+const seedTokens = (tokens: TokenSet) => setItem('dropboxTokens', tokens);
 const freshTokens = () => ({ accessToken: 'AT-FRESH', refreshToken: 'RT-1', expiresAt: Date.now() + 3 * 3600_000 });
-const storedTokens = () => JSON.parse(localStorage.getItem(TOKENS_KEY) ?? 'null');
+const storedTokens = () => (getItem('dropboxTokens') as TokenSet) ?? null;
 const seedCallback = (search = '?code=CODE-1&state=STATE-1') => {
   browser.setUrl(search);
   sessionStorage.setItem(VERIFIER_KEY, 'VERIFIER-1');
@@ -105,7 +105,7 @@ describe('state D: callback failures', () => {
       status: 'error',
       message: 'Dropbox rejected the login code; connect again.',
     });
-    expect(localStorage.getItem(TOKENS_KEY)).toBeNull();
+    expect(storedTokens()).toBeNull();
   });
 
   it('?error= redirect -> error result carrying the error_description', async () => {
@@ -190,7 +190,7 @@ describe('state H: session revoked', () => {
       status: 'error',
       message: 'Dropbox access was revoked; connect again.',
     });
-    expect(localStorage.getItem(TOKENS_KEY)).toBeNull();
+    expect(storedTokens()).toBeNull();
   });
 });
 
