@@ -186,6 +186,22 @@ flowchart LR
 - `tests/connection-state.test.ts` — the A–H states via `resolveConnection()`, including a full `authorizeUrl()` → callback → connected run.
 The request-level tests assert the documented contract exactly: authorize URL carries only the documented parameters (`client_id`, `response_type=code`, `redirect_uri`, `state`, `code_challenge`, `code_challenge_method=S256`, `token_access_type=offline`) with a spec-shaped verifier (43–128 chars of `[A-Za-z0-9-._~]`); token exchange is a form-encoded `POST https://api.dropboxapi.com/oauth2/token` with exactly `code`, `grant_type=authorization_code`, `client_id`, `redirect_uri`, `code_verifier`; refresh is the same endpoint with exactly `grant_type=refresh_token`, `refresh_token`, `client_id`.
 
+### Real-browser auth check (manual Dropbox login)
+
+`npm run auth:check` (`scripts/dropbox-auth-check.mjs`) is the repeatable end-to-end check against the *real* Dropbox service: it drives a real (headful) Chrome window over the DevTools protocol — the same zero-dependency approach as `scripts/shot.mjs` — and pauses for you to sign in.
+
+1. Open your dev server (`npm run dev`); the script starts Vite on 5173 itself if nothing is listening there.
+2. Run `npm run auth:check` (options: `npm run auth:check -- <url>`, `--timeout <sec>` default 600, `--fresh` to wipe the dedicated Chrome profile, `--keep-session` to skip the Disconnect steps). Chrome launches with its own profile at `<tmpdir>/qof-auth-check-chrome`, so the Dropbox login cookie survives between runs.
+3. The script clears app storage, checks the signed-out UI, clicks **Connect**, and verifies the authorize URL (params, `state`, `code_challenge` recomputed from the verifier with `node:crypto`).
+4. It then **pauses**: sign in to Dropbox in the Chrome window and click **Allow**. It prints a heartbeat every 20s (with the page title/text, so a Dropbox error page is visible from the terminal) and resumes by itself when Dropbox redirects back.
+5. On return it verifies, in the browser: footer shows `Connected as …`, `dropbox:tokens` shape, `expiresAt ≈ now + 14400s`, callback query stripped, PKCE keys removed, exchange POST body (`grant_type=authorization_code`, `code_verifier` matches the browser's), and the `users/get_current_account` bearer call.
+6. Independently from Node: `grant_type=refresh_token` with the stored refresh token returns 200, and the refreshed access token calls `users/get_current_account` for the same account the footer shows.
+7. Reload → still connected with no extra token request; then the stored `expiresAt` is aged and the page reloaded → the silent refresh keeps it connected and keeps the refresh token.
+8. **Disconnect** → `dropbox:tokens` gone and it stays gone after a reload → then the session is restored so the app is left connected.
+
+Exit code is 0 only when every check passed; the full run log is written to `/tmp/qof-auth-check.log` (`AUTH_CHECK_LOG`), including a page + network dump on failure.
+
+
 
 
 
