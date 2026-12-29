@@ -19,7 +19,7 @@ import type { SearchFilesResult } from '../types/search';
 import { rpc } from './api';
 
 /** How many matches one search asks Dropbox for (Dropbox accepts up to 1000). */
-export const MAX_SEARCH_RESULTS = 10;
+export const MAX_SEARCH_RESULTS = 5;
 
 /** The bits of `files.FileMetadata` the app reads out of a search match. */
 interface RawFileMetadata {
