@@ -491,7 +491,7 @@ async function verifySession(clientId, tokens, statusText, stored) {
   );
   check(
     'Dropbox account matches what the footer displays',
-    statusText === `Connected as ${account.name?.display_name} (${account.email})`,
+    statusText === `Connected as ${account.name?.display_name}`,
     statusText,
   );
 }
@@ -579,7 +579,7 @@ async function run() {
   } catch {
     statusText = await currentStatus();
   }
-  check('login round trip completes: footer shows "Connected as Name (email)"', /^Connected as .+ \(.+\)$/.test(statusText), statusText);
+  check('login round trip completes: footer shows "Connected as <Name>"', /^Connected as .+$/.test(statusText), statusText);
 
   const connected = await snapshot();
   const tokens = JSON.parse(connected.localStorage['dropbox:tokens'] ?? 'null');

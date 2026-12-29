@@ -10,23 +10,29 @@ function el(selector: string): HTMLElement {
   return found;
 }
 
+const statusRow = el('#status-row');
 const status = el('#status');
 const connectButton = el('#connect');
 const disconnectButton = el('#disconnect');
+const search = el('#search');
 const footer = el('footer');
 
 function showSignedOut(message: string): void {
   status.textContent = message;
+  statusRow.classList.remove('status-connected');
   connectButton.hidden = false;
   connectButton.toggleAttribute('disabled', !appKey());
   disconnectButton.hidden = true;
+  search.hidden = true;
   footer.classList.add('signed-out');
 }
 
 function showConnected(account: Account): void {
-  status.textContent = `Connected as ${account.name.display_name} (${account.email})`;
+  status.textContent = `Connected as ${account.name.display_name}`;
+  statusRow.classList.add('status-connected');
   connectButton.hidden = true;
   disconnectButton.hidden = false;
+  search.hidden = false;
   footer.classList.remove('signed-out');
 }
 

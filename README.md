@@ -40,7 +40,7 @@ Access tokens expire after `expires_in` (14,400 s = 4 h) and are renewed silentl
 | **B. Never tried** | absent | `Not connected.` + Connect button | click Connect → C |
 | **C. Login pending** (browser on dropbox.com) | absent (an existing token set is left untouched) | — (user is on dropbox.com) | Dropbox redirects back → D |
 | **D. Callback** (`?code=…&state=…` in URL) | unchanged while exchanging | `Connected. Checking Dropbox…` | success → E; failure → error message, tokens untouched |
-| **E. Connected — valid key** | present, more than 5 min left on access token | `Connected as <Name> (<email>)` + Disconnect | token used as-is; later → F |
+| **E. Connected — valid key** | present, more than 5 min left on access token | `Connected as <Name>` (tiny, in the status bar) + Disconnect | token used as-is; later → F |
 | **F. Connected — old key** | present, access token expiring/expired | (silent refresh) | `refresh_token` grant → E, or `invalid_grant` → H |
 | **G. API said 401** | present | (silent retry) | forced refresh → E + one retry; `invalid_grant` → H |
 | **H. Session revoked** | deleted by `disconnect()` | `Dropbox access was revoked; connect again.` + Connect | click Connect → C |
@@ -108,7 +108,7 @@ sequenceDiagram
     App->>App: history.replaceState strips code from URL
     App->>API: POST /2/users/get_current_account with Bearer access token
     API-->>App: name.display_name, email
-    App->>U: footer shows Connected as Name (email)
+    App->>U: footer shows Connected as Name
 ```
 
 ### On every app start / resume (`resolveConnection()`, driven by `render()`)
@@ -133,7 +133,7 @@ flowchart TD
     Q3 -->|no| OUT1["show 'Not connected.' + Connect button"]
     Q3 -->|yes| CALL["getCurrentAccount via rpc"]
     CALL --> Q4{"request ok?"}
-    Q4 -->|yes| OUT2["show 'Connected as Name (email)' + Disconnect"]
+    Q4 -->|yes| OUT2["show 'Connected as Name' + Disconnect"]
     Q4 -->|no| OUT3["show error message + Connect button"]
 ```
 
