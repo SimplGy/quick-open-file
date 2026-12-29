@@ -9,6 +9,58 @@ Because it's a PWA, a key challenge and goal is durable storage for user data an
 - **Platform target:** iOS (Home Screen-installed PWA)
 - **Primary stack:** JavaScript/TypeScript, static frontend build
 
+## Major app screens
+
+There are three screens: the signed-out splash, the file view, and the search-results list. Everything auth-related that is not the connected state is a variant of screen 1.
+
+| # | Screen | Purpose | Status |
+|---|---|---|---|
+| 1 | Not logged in (splash) | Exactly one thing to do: connect Dropbox | built |
+| 2 | Main file view | Read the text file you picked | bottom bar built (search field + status line); file body not implemented yet |
+| 3 | Search results (disambiguation) | Pick which file you meant when a search matches more than one | not built yet |
+
+### 1. Not logged in (splash screen)
+
+Shown whenever there is no `dropbox:tokens` session — the `signed-out`, `no-app-key` and `error` forms of `resolveConnection()`.
+
+- The footer becomes the whole screen (`signed-out` on `<footer>`): dark blue, content centered vertically and horizontally.
+- One line of copy (`Not connected.`, an auth error message, or `Set DROPBOX_APP_KEY in .env to enable Dropbox.`) above one big white **Connect Dropbox** button; the button is disabled when the app key is missing.
+- No search bar, no status bar, no main content: the Connect button is the only thing on screen, because it is the only thing the user can do.
+- Tapping **Connect Dropbox** writes the PKCE state and leaves for `https://www.dropbox.com/oauth2/authorize` (see the auth flow above).
+
+### 2. Main file view
+
+Shown once signed in — it is the app's home screen, and it is where a file's contents appear once you have picked a file (from screen 3 or from a search that matched exactly one file).
+
+- **Main area:** the text contents of the picked file, full width and scrollable. (Not implemented yet; the area is empty until the first file is opened.)
+- **Persistent bottom stack** (always visible while signed in, fixed to the bottom so it sits below the main area):
+  1. **Search bar** — a `<search>` landmark with one big input (`placeholder="Search"`), `autocomplete="off"`, `autocorrect="off"`, `autocapitalize="off"`, `spellcheck="false"`. No suggestions and no corrections: the query can be anything the user types. Submitting it will hit Dropbox's `files/search_v2` metadata API (not wired up yet).
+  2. **Status line** — one tiny muted line, left-aligned: `Connected as <Name> (Disconnect)`, with `Disconnect` styled as an underlined link. `#status` holds just the name text; the parentheses are CSS around the link button.
+- **Disconnect** in the status line clears the session and returns to screen 1.
+
+### 3. Search results (disambiguation)
+
+Shown when a search matches more than one file — the user has to pick which one they meant.
+
+- **Main area:** a list of the matching files, one row per file (file name, plus its path when that helps tell two files apart). Rows are tappable; tapping one opens that file in the file view (screen 2). Match highlighting is a later refinement.
+- The search bar and status line stay pinned at the bottom, so the query can be edited without leaving the screen.
+- One match skips this screen and opens the file view directly; no matches keeps the same area for the empty state.
+
+### Screen flow
+
+```mermaid
+flowchart LR
+    Splash["1. Not logged in (splash)"]
+    File["2. Main file view"]
+    Results["3. Search results (disambiguation)"]
+
+    Splash -->|"Connect Dropbox + Allow"| File
+    File -->|"search: more than 1 match"| Results
+    Results -->|"tap a file"| File
+    File -->|"Disconnect"| Splash
+    Results -->|"Disconnect"| Splash
+```
+
 ## Dropbox setup
 
 The app is a public OAuth client (Authorization Code flow with PKCE). No client secret is ever needed or stored. In the [Dropbox App Console](https://www.dropbox.com/developers/apps):
@@ -40,7 +92,7 @@ Access tokens expire after `expires_in` (14,400 s = 4 h) and are renewed silentl
 | **B. Never tried** | absent | `Not connected.` + Connect button | click Connect → C |
 | **C. Login pending** (browser on dropbox.com) | absent (an existing token set is left untouched) | — (user is on dropbox.com) | Dropbox redirects back → D |
 | **D. Callback** (`?code=…&state=…` in URL) | unchanged while exchanging | `Connected. Checking Dropbox…` | success → E; failure → error message, tokens untouched |
-| **E. Connected — valid key** | present, more than 5 min left on access token | `Connected as <Name>` (tiny, in the status bar) + Disconnect | token used as-is; later → F |
+| **E. Connected — valid key** | present, more than 5 min left on access token | `Connected as <Name> (Disconnect)` — one tiny line in the status bar, Disconnect styled as a link | token used as-is; later → F |
 | **F. Connected — old key** | present, access token expiring/expired | (silent refresh) | `refresh_token` grant → E, or `invalid_grant` → H |
 | **G. API said 401** | present | (silent retry) | forced refresh → E + one retry; `invalid_grant` → H |
 | **H. Session revoked** | deleted by `disconnect()` | `Dropbox access was revoked; connect again.` + Connect | click Connect → C |
@@ -133,7 +185,7 @@ flowchart TD
     Q3 -->|no| OUT1["show 'Not connected.' + Connect button"]
     Q3 -->|yes| CALL["getCurrentAccount via rpc"]
     CALL --> Q4{"request ok?"}
-    Q4 -->|yes| OUT2["show 'Connected as Name' + Disconnect"]
+    Q4 -->|yes| OUT2["show 'Connected as Name (Disconnect)' + search bar"]
     Q4 -->|no| OUT3["show error message + Connect button"]
 ```
 
