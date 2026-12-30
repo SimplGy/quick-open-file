@@ -24,6 +24,7 @@ const connectButton = el('#connect');
 const disconnectButton = el('#disconnect');
 const searchBar = el('#search');
 const searchInput = el<HTMLInputElement>('#search-input');
+const searchClearButton = el<HTMLButtonElement>('#search-clear');
 
 /** Results of the search the user last submitted; `null` when no search is active. */
 let activeSearch: FileRef[] | null = null;
@@ -168,14 +169,27 @@ searchInput.addEventListener('keydown', (event) => {
   void runSearch(searchInput.value);
 });
 
-// The native clear (×) on a `type="search"` input empties the field without an
-// Enter keypress — WebKit fires `input` + `search` when it is clicked. An empty
-// field means "no search": clear the results so the list goes back to recent files.
+/** The clear (×) button is only there while there is text to clear. */
+function syncClearButton(): void {
+  searchClearButton.hidden = searchInput.value === '';
+}
+
+// An empty field means "no search": clear the results so the list goes back to
+// recent files. That covers deleting the text and any native clear control the
+// browser still offers.
 const clearEmptySearch = () => {
+  syncClearButton();
   if (searchInput.value.trim() === '' && activeSearch !== null) void runSearch('');
 };
 searchInput.addEventListener('input', clearEmptySearch);
 searchInput.addEventListener('search', clearEmptySearch);
+
+searchClearButton.addEventListener('click', () => {
+  searchInput.value = '';
+  syncClearButton();
+  searchInput.focus();
+  void runSearch('');
+});
 
 // On app resume, silently refresh the access token (if near expiry) and re-check the session.
 document.addEventListener('visibilitychange', () => {

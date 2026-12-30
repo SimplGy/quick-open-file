@@ -191,6 +191,7 @@ footer {
 }
 
 .search {
+  position: relative;
   display: flex;
 }
 
@@ -202,7 +203,8 @@ footer {
   flex: 1;
   min-width: 0;
   appearance: none;
-  padding: 14px 16px;
+  /* right padding leaves room for the clear button sitting inside the field */
+  padding: 14px 46px 14px 16px;
   border: 0;
   border-radius: 12px;
   background-color: #fff;
@@ -214,6 +216,27 @@ footer {
 
 .search-input::placeholder {
   color: $muted;
+}
+
+.search-clear {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: $muted;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.search-clear[hidden] {
+  display: none;
 }
 
 .dropbox {
