@@ -28,16 +28,18 @@ export function showOptions({ onClose }: OptionsScreenOptions): void {
   closeButton.setAttribute('aria-label', 'Close options');
   closeButton.addEventListener('click', onClose);
 
+  const heading = make('div', 'file-heading');
+  heading.append(make('h1', 'file-title', 'Options'));
+
   const header = make('header', 'file-header');
-  header.append(make('h1', 'file-title', 'Options'), closeButton);
+  header.append(heading, closeButton);
 
   const label = make('label', 'options-label', 'Search file extensions');
   label.htmlFor = 'options-extensions';
 
-  const field = document.createElement('textarea');
+  const field = make('input', 'options-input');
   field.id = 'options-extensions';
-  field.className = 'options-input';
-  field.rows = 2;
+  field.type = 'text';
   field.autocomplete = 'off';
   field.autocapitalize = 'off';
   field.spellcheck = false;
