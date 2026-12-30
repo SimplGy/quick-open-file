@@ -13,7 +13,7 @@ Agent instructions:
 - [ ] on iOS native sometimes when I do a search the results are up and above off screen. This makes it look like the search result hasn’t returned yet.  something about the way the keyboard comes up in the available Space is not working well.
 - [x] do you show recent files even if the search is active but exclude any files that are already in the search results from the display of recent files just temporarily so we just don’t want duplicate files to be in the recent file display — 2026-12-29
 - [x] bring back the clear button on the search field. I don’t know what happened to it. It used to be there. — 2026-12-29
-- [ ] add a little edit link to the right of the recent files header and the point of that is when I click edit it’ll go into that mode and let me close or remove some entries from recent files in case I opened something and either is private. I just don’t want it in my list anymore.
+- [x] add a little edit link to the right of the recent files header and the point of that is when I click edit it’ll go into that mode and let me close or remove some entries from recent files in case I opened something and either is private. I just don’t want it in my list anymore. — 2026-12-29
 - [ ] I think there’s a size class for text of small. It’s at a size class of tiny and we’re gonna use that to make the file path even tinier cause it’s too big.
 - [ ] Move. The modified date stamp into the header of the single file view. It’ll usually be hidden from the file list, but I guess let’s do show it if the modified day is newer than seven days to kinda highlight recent activity files.
 - [ ] When doing the search query against the search V2 point with Dropbox filter the extensions to just MD and text

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { stubStorage } from '../../tests/mocks/globals';
 import { STORAGE_KEYS, getItem } from './localstore';
 import type { FileRef } from './types/file';
-import { MAX_RECENT_FILES, loadRecentFiles, pushRecentFile, recordOpenedFile } from './recent-files';
+import { MAX_RECENT_FILES, loadRecentFiles, pushRecentFile, recordOpenedFile, removeRecentFile } from './recent-files';
 
 /** What is currently persisted as the recent files (undefined when nothing is). */
 const stored = () => getItem('openedFiles');
@@ -278,5 +278,52 @@ describe('recordOpenedFile() / loadRecentFiles(): persisted recent files', () =>
   it('caps a hand-widened stored array at the limit', () => {
     localStorage.setItem(STORAGE_KEYS.openedFiles, JSON.stringify(files(MAX_RECENT_FILES + 5)));
     expect(loadRecentFiles()).toHaveLength(MAX_RECENT_FILES);
+  });
+});
+
+describe('removeRecentFile(): take one entry off the list', () => {
+  beforeEach(() => {
+    stubStorage();
+  });
+
+  it('removes exactly the named file and keeps the rest in order', () => {
+    recordOpenedFile(file('a.txt'));
+    recordOpenedFile(file('b.txt'));
+    recordOpenedFile(file('c.txt'));
+
+    expect(removeRecentFile('id:b.txt')).toEqual([file('c.txt'), file('a.txt')]);
+    expect(loadRecentFiles()).toEqual([file('c.txt'), file('a.txt')]);
+    expect(stored()).toEqual([file('c.txt'), file('a.txt')]);
+  });
+
+  it('removes the first entry too, and the last one', () => {
+    recordOpenedFile(file('a.txt'));
+    recordOpenedFile(file('b.txt'));
+
+    expect(removeRecentFile('id:b.txt')).toEqual([file('a.txt')]);
+    expect(removeRecentFile('id:a.txt')).toEqual([]);
+    expect(loadRecentFiles()).toEqual([]);
+  });
+
+  it('is a no-op for an id that is not in the list', () => {
+    recordOpenedFile(file('a.txt'));
+    expect(removeRecentFile('id:missing')).toEqual([file('a.txt')]);
+    expect(loadRecentFiles()).toEqual([file('a.txt')]);
+  });
+
+  it('leaves the search history and other keys alone', () => {
+    localStorage.setItem(STORAGE_KEYS.searchHistory, JSON.stringify(['a.txt']));
+    recordOpenedFile(file('a.txt'));
+    removeRecentFile('id:a.txt');
+    expect(getItem('searchHistory')).toEqual(['a.txt']);
+  });
+
+  it('keeps a removed file out until it is opened again', () => {
+    recordOpenedFile(file('a.txt'));
+    recordOpenedFile(file('b.txt'));
+    removeRecentFile('id:a.txt');
+    expect(loadRecentFiles()).toEqual([file('b.txt')]);
+    recordOpenedFile(file('a.txt'));
+    expect(loadRecentFiles()).toEqual([file('a.txt'), file('b.txt')]);
   });
 });

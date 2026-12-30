@@ -6,7 +6,7 @@ import { disconnect } from '../data/dropbox/auth';
 import { resolveConnection } from '../data/dropbox/connection';
 import { searchFiles } from '../data/dropbox/search';
 import { fileToResume, loadLastSession, recordAppPutAway } from '../data/last-session';
-import { loadRecentFiles, recordOpenedFile } from '../data/recent-files';
+import { loadRecentFiles, recordOpenedFile, removeRecentFile } from '../data/recent-files';
 import { loadSearchHistory, recordSearch } from '../data/search-history';
 import { requestPersistentStorage } from '../data/storage';
 import { errorMessage } from '../utils/error';
@@ -60,6 +60,10 @@ function showFiles(): void {
     onPick: (file) => {
       recordOpenedFile(file);
       void showFile(file);
+    },
+    onRemove: (file) => {
+      removeRecentFile(file.id);
+      showFiles();
     },
   });
 }

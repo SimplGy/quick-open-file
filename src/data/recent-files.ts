@@ -82,3 +82,15 @@ export function recordOpenedFile(file: FileRef): FileRef[] {
   return files;
 }
 
+/**
+ * Forget one recent file (the user removed it from the list), persist, and
+ * return the new list. Removing an id that is not in the list changes nothing.
+ * Only the recent-files entry goes: the file itself, its contents and the
+ * search history are untouched, so opening it again puts it back.
+ */
+export function removeRecentFile(id: string): FileRef[] {
+  const files = loadRecentFiles().filter((file) => file.id !== id);
+  saveRecentFiles(files);
+  return files;
+}
+

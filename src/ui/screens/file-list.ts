@@ -10,7 +10,9 @@
  *    the results (each file is listed once, under the results), so a search
  *    never duplicates a row.
  * A brand-new account (nothing opened, nothing searched) gets a short intro
- * instead of an empty screen.
+ * instead of an empty screen. The recent-files header carries an Edit link
+ * (no search active) that turns the rows into remove buttons, so a file the
+ * user does not want listed can be dropped from the recents.
  *
  * Each row shows the file name without its extension, the full path (file
  * name + extension included) in small text below it, and — when Dropbox gave a
@@ -36,10 +38,27 @@ export interface FileListOptions {
   intro: boolean;
   /** Called with the file the user tapped. */
   onPick: (file: FileRef) => void;
+  /** Called with a recent file the user removed in edit mode (drop it from the list). */
+  onRemove: (file: FileRef) => void;
 }
 
+/** The options of the list currently on screen; edit mode repaints from them. */
+let current: FileListOptions | undefined;
+
+/** Whether the recent-files list is in edit mode (remove buttons showing). */
+let editingRecent = false;
+
 /** Show the file list: the search results (while searching) over the recent files. */
-export function showFileList({ search, recent, intro, onPick }: FileListOptions): void {
+export function showFileList(options: FileListOptions): void {
+  current = options;
+  // Edit mode belongs to the recent files; a new search starts afresh.
+  if (options.search) editingRecent = false;
+  paint();
+}
+
+/** Draw the list from `current`, in edit mode or not. */
+function paint(): void {
+  const { search, recent, intro, onPick, onRemove } = current!;
   const sections: HTMLElement[] = [];
 
   if (search) {
@@ -55,19 +74,48 @@ export function showFileList({ search, recent, intro, onPick }: FileListOptions)
   const recentFiles = recent.filter((file) => !resultIds.has(file.id));
 
   if (recentFiles.length > 0) {
-    const recents = make('section', 'file-section');
-    recents.append(make('h2', 'file-section-title', '🕘 Recent files'), rows(recentFiles, onPick));
-    sections.push(recents);
-  } else if (!search && intro) {
-    // A brand-new account (nothing opened, nothing searched) gets a short intro
-    // instead of a blank screen; an account whose recent files were all removed
-    // gets nothing.
-    sections.push(introSection());
+    sections.push(recentsSection(recentFiles, { search, onPick, onRemove }));
+  } else {
+    // Nothing left to edit.
+    editingRecent = false;
+    if (!search && intro) {
+      // A brand-new account (nothing opened, nothing searched) gets a short intro
+      // instead of a blank screen; an account whose recent files were all removed
+      // gets nothing.
+      sections.push(introSection());
+    }
   }
 
   const screen = make('div', 'file-list-screen');
   screen.append(...sections);
   root.replaceChildren(screen);
+}
+
+/**
+ * The "🕘 Recent files" section, with an Edit link in its header while there is
+ * no search: Edit switches the rows to remove buttons so a file the user does
+ * not want listed can be dropped from the recents; Done switches back.
+ */
+function recentsSection(
+  files: readonly FileRef[],
+  { search, onPick, onRemove }: Pick<FileListOptions, 'search' | 'onPick' | 'onRemove'>,
+): HTMLElement {
+  const section = make('section', 'file-section');
+  const header = make('div', 'file-section-header');
+  header.append(make('h2', 'file-section-title', '🕘 Recent files'));
+
+  if (!search) {
+    const editButton = make('button', 'file-section-action', editingRecent ? 'Done' : 'Edit');
+    editButton.type = 'button';
+    editButton.addEventListener('click', () => {
+      editingRecent = !editingRecent;
+      paint();
+    });
+    header.append(editButton);
+  }
+
+  section.append(header, rows(files, onPick, editingRecent ? onRemove : undefined));
+  return section;
 }
 
 /** First-run intro: shown instead of an empty list for a new account. */
@@ -80,8 +128,16 @@ function introSection(): HTMLElement {
   return section;
 }
 
-/** One tappable row per file: the name without its extension, the full path underneath, then the `Modified:` time. */
-function rows(files: readonly FileRef[], onPick: (file: FileRef) => void): HTMLOListElement {
+/**
+ * One tappable row per file: the name without its extension, the full path
+ * underneath, then the `Modified:` time. With `onRemove` (edit mode) each row
+ * also gets a remove button beside it.
+ */
+function rows(
+  files: readonly FileRef[],
+  onPick: (file: FileRef) => void,
+  onRemove?: (file: FileRef) => void,
+): HTMLOListElement {
   const list = make('ol', 'file-list');
   for (const file of files) {
     const item = document.createElement('li');
@@ -98,6 +154,16 @@ function rows(files: readonly FileRef[], onPick: (file: FileRef) => void): HTMLO
     }
     row.addEventListener('click', () => onPick(file));
     item.append(row);
+
+    if (onRemove) {
+      item.className = 'file-row-item';
+      const removeButton = make('button', 'file-row-remove', '×');
+      removeButton.type = 'button';
+      removeButton.setAttribute('aria-label', `Remove ${file.name} from recent files`);
+      removeButton.addEventListener('click', () => onRemove(file));
+      item.append(removeButton);
+    }
+
     list.append(item);
   }
   return list;
@@ -105,6 +171,7 @@ function rows(files: readonly FileRef[], onPick: (file: FileRef) => void): HTMLO
 
 /** Clear <main>. */
 export function hideFileList(): void {
+  editingRecent = false;
   root.replaceChildren();
 }
 
