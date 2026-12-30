@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const VIEWPORT = { width: 393, height: 852, deviceScaleFactor: 3 };
+const VIEWPORT = { width: 400, height: 850, deviceScaleFactor: 1 };
 const DEV_URL = process.env.SCREENSHOT_URL ?? 'http://localhost:5173/';
 const FALLBACK_DEV_URL = 'http://localhost:5178/';
 const OUT_ROOT = join(ROOT, 'screenshots');
