@@ -7,7 +7,7 @@ import { resolveConnection } from '../data/dropbox/connection';
 import { searchFiles } from '../data/dropbox/search';
 import { fileToResume, loadLastSession, recordAppPutAway } from '../data/last-session';
 import { loadRecentFiles, recordOpenedFile } from '../data/recent-files';
-import { recordSearch } from '../data/search-history';
+import { loadSearchHistory, recordSearch } from '../data/search-history';
 import { requestPersistentStorage } from '../data/storage';
 import { errorMessage } from '../utils/error';
 import { el } from '../utils/dom';
@@ -50,9 +50,12 @@ async function showFile(file: FileRef): Promise<void> {
 function showFiles(): void {
   viewingFile = undefined;
   footer.classList.remove('viewing-file');
+  const recent = loadRecentFiles();
   showFileList({
     search: activeSearch,
-    recent: loadRecentFiles(),
+    recent,
+    // A new account has nothing opened and nothing searched: greet it instead of showing nothing.
+    intro: recent.length === 0 && loadSearchHistory().length === 0,
     onPick: (file) => {
       recordOpenedFile(file);
       void showFile(file);

@@ -7,7 +7,7 @@ Agent instructions:
 
 - [x] if it has been more than one hour since I opened the app, then open the app on the list screen with the search box focused and ready to type — 2026-12-29
 - [x] if it has been less than an hour since I opened the app, then open the app on the most recently opened file. If there is no such file, then do the former behavior use the list screen with the search box focused, and ready to type. — 2026-12-29
-- [ ] support the new user empty state which is that you login and you don’t have any recent files and you’ve never searched for anything in this case. Let’s have a little intro message.
+- [x] support the new user empty state which is that you login and you don’t have any recent files and you’ve never searched for anything in this case. Let’s have a little intro message. — 2026-12-29
 - [ ] on iOS native it’s confusing to have the checkmark and the uptown arrows, which seemed to be a thing for navigating multi field forms. I’m only ever gonna have one field here so turn that off if possible.
 - [ ] Visual issue only: when you focus the search area, the space below the search area appears white or empty instead of continuing that dark blue color. It’s just a visual effect, but it would be nice if that color continued underneath everything.
 - [ ] on iOS native sometimes when I do a search the results are up and above off screen. This makes it look like the search result hasn’t returned yet.  something about the way the keyboard comes up in the available Space is not working well.

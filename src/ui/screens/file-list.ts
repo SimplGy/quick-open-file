@@ -27,12 +27,14 @@ export interface FileListOptions {
   search: readonly FileRef[] | null;
   /** Recently opened files; only shown while there is no active search, and left out entirely when empty. */
   recent: readonly FileRef[];
+  /** Show the first-run intro when there is nothing to list (no recent files and no searches yet). */
+  intro: boolean;
   /** Called with the file the user tapped. */
   onPick: (file: FileRef) => void;
 }
 
 /** Show the file list: the search results when searching, otherwise the recent files. */
-export function showFileList({ search, recent, onPick }: FileListOptions): void {
+export function showFileList({ search, recent, intro, onPick }: FileListOptions): void {
   if (search) {
     const results = make('section', 'file-section');
     results.append(make('h2', 'file-section-title', '🔍 Search results'));
@@ -42,13 +44,26 @@ export function showFileList({ search, recent, onPick }: FileListOptions): void 
   }
 
   if (recent.length === 0) {
-    root.replaceChildren();
+    // A brand-new account (nothing opened, nothing searched) gets a short intro
+    // instead of a blank screen; an account whose recent files were all removed
+    // gets nothing.
+    root.replaceChildren(...(intro ? [introSection()] : []));
     return;
   }
 
   const recents = make('section', 'file-section');
   recents.append(make('h2', 'file-section-title', '🕘 Recent files'), rows(recent, onPick));
   root.replaceChildren(recents);
+}
+
+/** First-run intro: shown instead of an empty list for a new account. */
+function introSection(): HTMLElement {
+  const section = make('section', 'file-section');
+  section.append(
+    make('h2', 'file-section-title', '👋 Welcome'),
+    make('p', 'file-section-empty', 'Search Dropbox to open a file. The files you open will show up here.'),
+  );
+  return section;
 }
 
 /** One tappable row per file: the name without its extension, the full path underneath, then the `Modified:` time. */
