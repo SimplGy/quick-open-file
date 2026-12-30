@@ -417,6 +417,13 @@ footer {
   color: $muted;
 }
 
+.search-input::-webkit-search-cancel-button,
+.search-input::-webkit-search-decoration,
+.search-input::-webkit-search-results-button,
+.search-input::-webkit-search-results-decoration {
+  display: none;
+}
+
 .search-clear {
   position: absolute;
   top: 50%;
