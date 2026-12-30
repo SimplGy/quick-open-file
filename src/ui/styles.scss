@@ -65,14 +65,24 @@ body {
   background-color: #fff;
 }
 
-.file-title {
+.file-heading {
   flex: 1;
   min-width: 0;
+}
+
+.file-title {
   margin: 0;
   color: $footer-bg;
   font-size: 1.0625rem;
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+
+/* The file's `Modified:` stamp, under its name in the header. */
+.file-modified {
+  margin: 2px 0 0;
+  color: $muted;
+  font-size: $font-small;
 }
 
 .file-close {

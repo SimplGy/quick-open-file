@@ -15,15 +15,15 @@
  * user does not want listed can be dropped from the recents.
  *
  * Each row shows the file name without its extension, the full path (file
- * name + extension included) in small text below it, and — when Dropbox gave a
- * modification time — a `Modified: <time>` line: relative for the last 7 days
- * ("3 hours, 12 minutes ago"), a locale date beyond that; tapping it opens that
- * file (screen 2). The search bar stays pinned in the footer, so the query can
- * be edited without leaving the screen.
+ * name + extension included) in tiny text below it, and — for a file modified
+ * in the last 7 days — a `Modified: <time>` line ("3 hours, 12 minutes ago");
+ * older files carry their stamp only in the file view header (screen 2), which
+ * the tap opens. The search bar stays pinned in the footer, so the query can be
+ * edited without leaving the screen.
  */
 import type { FileRef } from '../../data/types/file';
 import { el, make } from '../../utils/dom';
-import { formatDate, withoutExtension } from '../../utils/format';
+import { withoutExtension } from '../../utils/format';
 import { relativeTime } from '../../utils/time';
 
 /** The <main> every signed-in screen renders into (index.html). */
@@ -148,9 +148,11 @@ function rows(
       // The full path already ends in the file name with its extension; a file with no path falls back to its name.
       make('span', 'file-row-path', file.path ?? file.name),
     );
+    // The file view header carries the full `Modified:` stamp; the list only
+    // flags files touched in the last 7 days, so old ones stay clean.
     if (file.modifiedAt !== undefined) {
-      const modified = relativeTime(file.modifiedAt) ?? formatDate(file.modifiedAt);
-      row.append(make('span', 'file-row-modified', `Modified: ${modified}`));
+      const modified = relativeTime(file.modifiedAt);
+      if (modified) row.append(make('span', 'file-row-modified', `Modified: ${modified}`));
     }
     row.addEventListener('click', () => onPick(file));
     item.append(row);

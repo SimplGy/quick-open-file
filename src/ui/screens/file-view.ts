@@ -2,13 +2,14 @@
  * Screen 2 — main file view.
  *
  * Renders the opened text file into <main id="screen">: a header bar with the
- * file name (no extension, no path) and a close button in the top right, then
- * the file's text below it. The persistent search bar and the tiny status line
- * stay in the footer (signed-in chrome, main.ts).
+ * file name (no extension, no path), its `Modified:` stamp and a close button
+ * in the top right, then the file's text below it. The persistent search bar
+ * and the tiny status line stay in the footer (signed-in chrome, main.ts).
  */
 import type { FileRef } from '../../data/types/file';
 import { el, make } from '../../utils/dom';
-import { withoutExtension } from '../../utils/format';
+import { formatDate, withoutExtension } from '../../utils/format';
+import { relativeTime } from '../../utils/time';
 
 /** The <main> every signed-in screen renders into (index.html). */
 const root = el('#screen');
@@ -35,8 +36,18 @@ export function showFileView(open?: OpenFile): void {
   closeButton.setAttribute('aria-label', 'Close');
   closeButton.addEventListener('click', open.onClose);
 
+  // The header carries the file's full `Modified:` stamp — relative within the
+  // last 7 days, a date beyond that — so the list can stay clean and only flag
+  // recent activity.
+  const heading = make('div', 'file-heading');
+  heading.append(make('h1', 'file-title', withoutExtension(open.file.name)));
+  if (open.file.modifiedAt !== undefined) {
+    const modified = relativeTime(open.file.modifiedAt) ?? formatDate(open.file.modifiedAt);
+    heading.append(make('p', 'file-modified', `Modified: ${modified}`));
+  }
+
   const header = make('header', 'file-header');
-  header.append(make('h1', 'file-title', withoutExtension(open.file.name)), closeButton);
+  header.append(heading, closeButton);
 
   const body =
     open.notice === undefined ? make('pre', 'file-text', open.text ?? '') : make('p', 'file-notice', open.notice);
