@@ -3,6 +3,9 @@ $mono-stack: ui-monospace, SFMono-Regular, Menlo, monospace;
 $footer-bg: #0f3554;
 $splash-bg: #ffe679;
 $muted: #6b7c8c;
+$font-small: 0.75rem;
+/* the smallest text size the app uses */
+$font-tiny: 0.6rem;
 
 /* The canvas is the footer's dark blue: wherever the layout is shorter than the
    visible area — e.g. the strip below the footer while the keyboard is up — the
@@ -208,7 +211,7 @@ body {
   display: block;
   margin-top: 2px;
   color: $muted;
-  font-size: 0.875rem;
+  font-size: $font-tiny;
   overflow-wrap: anywhere;
 }
 
@@ -298,7 +301,7 @@ footer {
 }
 
 .status-connected {
-  font-size: 0.75rem;
+  font-size: $font-small;
   opacity: 0.8;
 }
 
