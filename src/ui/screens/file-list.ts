@@ -1,12 +1,17 @@
 /**
  * Screen 3 — file list.
  *
- * The signed-in home screen shows one of two sections, never both:
+ * The signed-in home screen stacks up to two sections in one scroll area:
  *  - "🔍 Search results" — while a search is active (`search` is non-null). No
- *    matches shows `No results.`; recent files are not shown at all.
- *  - "🕘 Recent files" — only when there is no active search: the recently opened
- *    files, newest first (`src/data/recent-files.ts`). Left out when there are
- *    none (the initial state of a fresh install), leaving the screen empty.
+ *    matches shows `No results.`.
+ *  - "🕘 Recent files" — the recently opened files, newest first
+ *    (`src/data/recent-files.ts`). Left out when there are none. While a search
+ *    is active the recents stay on screen, minus any file that is already in
+ *    the results (each file is listed once, under the results), so a search
+ *    never duplicates a row.
+ * A brand-new account (nothing opened, nothing searched) gets a short intro
+ * instead of an empty screen.
+ *
  * Each row shows the file name without its extension, the full path (file
  * name + extension included) in small text below it, and — when Dropbox gave a
  * modification time — a `Modified: <time>` line: relative for the last 7 days
@@ -25,7 +30,7 @@ const root = el('#screen');
 export interface FileListOptions {
   /** Results for the active search; `null` when there is no search (no search-results section at all). */
   search: readonly FileRef[] | null;
-  /** Recently opened files; only shown while there is no active search, and left out entirely when empty. */
+  /** Recently opened files, newest first. Shown even while searching, minus any file already in the results. */
   recent: readonly FileRef[];
   /** Show the first-run intro when there is nothing to list (no recent files and no searches yet). */
   intro: boolean;
@@ -33,27 +38,36 @@ export interface FileListOptions {
   onPick: (file: FileRef) => void;
 }
 
-/** Show the file list: the search results when searching, otherwise the recent files. */
+/** Show the file list: the search results (while searching) over the recent files. */
 export function showFileList({ search, recent, intro, onPick }: FileListOptions): void {
+  const sections: HTMLElement[] = [];
+
   if (search) {
     const results = make('section', 'file-section');
     results.append(make('h2', 'file-section-title', '🔍 Search results'));
     results.append(search.length === 0 ? make('p', 'file-section-empty', 'No results.') : rows(search, onPick));
-    root.replaceChildren(results);
-    return;
+    sections.push(results);
   }
 
-  if (recent.length === 0) {
+  // While searching, the recent files stay below the results — but a file that
+  // the search already returned is shown once, in the results.
+  const resultIds = new Set((search ?? []).map((file) => file.id));
+  const recentFiles = recent.filter((file) => !resultIds.has(file.id));
+
+  if (recentFiles.length > 0) {
+    const recents = make('section', 'file-section');
+    recents.append(make('h2', 'file-section-title', '🕘 Recent files'), rows(recentFiles, onPick));
+    sections.push(recents);
+  } else if (!search && intro) {
     // A brand-new account (nothing opened, nothing searched) gets a short intro
     // instead of a blank screen; an account whose recent files were all removed
     // gets nothing.
-    root.replaceChildren(...(intro ? [introSection()] : []));
-    return;
+    sections.push(introSection());
   }
 
-  const recents = make('section', 'file-section');
-  recents.append(make('h2', 'file-section-title', '🕘 Recent files'), rows(recent, onPick));
-  root.replaceChildren(recents);
+  const screen = make('div', 'file-list-screen');
+  screen.append(...sections);
+  root.replaceChildren(screen);
 }
 
 /** First-run intro: shown instead of an empty list for a new account. */
