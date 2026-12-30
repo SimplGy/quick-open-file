@@ -1,0 +1,107 @@
+@use './vars' as *;
+
+.markdown {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.markdown h1 {
+  margin: 0 0 12px;
+  color: $footer-bg;
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+.markdown h2 {
+  margin: 20px 0 10px;
+  color: $footer-bg;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.markdown h3 {
+  margin: 18px 0 8px;
+  color: $footer-bg;
+  font-size: 1.0625rem;
+}
+
+.markdown h4,
+.markdown h5,
+.markdown h6 {
+  margin: 16px 0 8px;
+  color: $footer-bg;
+  font-size: 0.9375rem;
+}
+
+.markdown p {
+  margin: 0 0 12px;
+}
+
+.markdown ul,
+.markdown ol {
+  margin: 0 0 12px;
+  padding-left: 22px;
+}
+
+.markdown li {
+  margin: 2px 0;
+}
+
+.markdown a {
+  color: $link;
+}
+
+.markdown code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background-color: #eef2f6;
+  font-family: $mono-stack;
+}
+
+.markdown pre {
+  margin: 0 0 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background-color: #eef2f6;
+  overflow-x: auto;
+}
+
+.markdown pre code {
+  padding: 0;
+  background: none;
+  font-size: 0.8125rem;
+}
+
+.markdown blockquote {
+  margin: 0 0 12px;
+  padding: 2px 14px;
+  border-left: 3px solid #d5dee6;
+  color: $muted;
+}
+
+/* a quote's last paragraph should not add a blank line inside the quote */
+.markdown blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.markdown hr {
+  margin: 18px 0;
+  border: 0;
+  border-top: 1px solid #e4e9ee;
+}
+
+.markdown table {
+  margin: 0 0 12px;
+  border-collapse: collapse;
+}
+
+.markdown th,
+.markdown td {
+  padding: 6px 10px;
+  border: 1px solid #e4e9ee;
+  text-align: left;
+}
+
+.markdown img {
+  max-width: 100%;
+}

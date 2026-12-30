@@ -35,7 +35,7 @@ export function showFileView(fullFile: FullFile, onClose: () => void): void {
  */
 function fileBody(file: FileMetadata, text: string): HTMLElement {
   if (extensionOf(file.name) === 'md') {
-    const rendered = make('div', 'file-markdown');
+    const rendered = make('div', 'markdown');
     rendered.innerHTML = renderMarkdown(text);
     return rendered;
   }

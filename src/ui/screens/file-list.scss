@@ -1,0 +1,120 @@
+@use '../vars' as *;
+
+/* The list screen's scroll container: one scroller for the search-results and
+   recent-files sections it stacks. Generous vertical padding keeps the first
+   and last row clear of the status bar and home-indicator blur on native
+   devices. */
+.file-list-screen {
+  box-sizing: border-box;
+  flex: 1;
+  min-height: 0;
+  padding: 32px 16px;
+  overflow-y: auto;
+}
+
+/* Breathing room between the search results and the recent files below them. */
+.file-section + .file-section {
+  margin-top: 28px;
+}
+
+.file-section-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.file-section-title {
+  margin: 0 0 8px;
+  color: $muted;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* "Edit" / "Done" beside the Recent files heading: the heading's type, as a link. */
+.file-section-action {
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: $muted;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.file-section-empty {
+  margin: 0;
+  color: $muted;
+}
+
+.file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.file-row {
+  display: block;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 12px;
+  background-color: #eef2f6;
+  color: $footer-bg;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Edit mode: the row and its remove button share the line. */
+.file-row-item {
+  display: flex;
+  gap: 8px;
+}
+
+.file-row-remove {
+  flex-shrink: 0;
+  width: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background-color: #eef2f6;
+  color: $muted;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.file-row-name {
+  display: block;
+  font-size: 1.125rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.file-row-path {
+  display: block;
+  margin-top: 2px;
+  color: $muted;
+  font-size: $font-tiny;
+  overflow-wrap: anywhere;
+}
+
+.file-row-modified {
+  display: block;
+  margin-top: 2px;
+  color: $muted;
+  font-size: 0.8125rem;
+}

@@ -152,7 +152,7 @@ const SCREENS = [
     steps:
       "await until('.file-row'); document.querySelector('.file-section-action').click(); await until('.file-row-remove');",
   },
-  { name: 'file-view', fixture: 'signedIn', steps: openFileSteps('Thai Green Curry', '.file-markdown') },
+  { name: 'file-view', fixture: 'signedIn', steps: openFileSteps('Thai Green Curry', '.markdown') },
   { name: 'file-view-text', fixture: 'signedIn', steps: openFileSteps('Shopping list', 'pre.file-text') },
   { name: 'file-view-error', fixture: 'brokenDownload', steps: openFileSteps('Shopping list', '.file-notice') },
   {
