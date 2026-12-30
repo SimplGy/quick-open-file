@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, withoutExtension } from './format';
+import { formatDate, normalizeExtensions, withoutExtension } from './format';
 
 describe('withoutExtension()', () => {
   it('drops the last extension', () => {
@@ -46,5 +46,25 @@ describe('formatDate()', () => {
 
   it('uses the runtime locale when none is given', () => {
     expect(formatDate(ms)).toBe(new Date(ms).toLocaleDateString());
+  });
+});
+
+describe('normalizeExtensions()', () => {
+  it('lowercases, trims and strips leading dots', () => {
+    expect(normalizeExtensions(['.MD', ' txt ', 'JPEG'])).toEqual(['md', 'txt', 'jpeg']);
+  });
+
+  it('drops blanks and repeats, keeping the order given', () => {
+    expect(normalizeExtensions(['', '  ', '.', 'md', 'md', 'txt', 'MD'])).toEqual(['md', 'txt']);
+  });
+
+  it('returns an empty list for an empty list', () => {
+    expect(normalizeExtensions([])).toEqual([]);
+  });
+
+  it('does not mutate the list it is given', () => {
+    const input = ['.MD'];
+    normalizeExtensions(input);
+    expect(input).toEqual(['.MD']);
   });
 });

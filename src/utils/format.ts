@@ -16,3 +16,17 @@ export function withoutExtension(name: string): string {
 export function formatDate(epochMs: number, locale?: string): string {
   return new Date(epochMs).toLocaleDateString(locale);
 }
+
+/**
+ * File extensions the way Dropbox's search wants them: lowercase, no leading
+ * dots, no blanks, no repeats, in the order given
+ * (`['.MD', ' txt ', 'md', '']` -> `['md', 'txt']`).
+ */
+export function normalizeExtensions(extensions: readonly string[]): string[] {
+  const cleaned: string[] = [];
+  for (const entry of extensions) {
+    const extension = entry.trim().replace(/^\.+/, '').toLowerCase();
+    if (extension && !cleaned.includes(extension)) cleaned.push(extension);
+  }
+  return cleaned;
+}

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubStorage } from '../../../tests/mocks/globals';
 import { API_BASE_URL, TOKEN_URL, apiErrors, json, mockDropboxFetch, refreshSuccess } from '../../../tests/mocks/dropbox';
 import { setItem } from '../localstore';
-import { MAX_SEARCH_RESULTS, searchFiles } from './search';
+import { DEFAULT_SEARCH_EXTENSIONS, MAX_SEARCH_RESULTS, searchFiles } from './search';
 
 const SEARCH_URL = `${API_BASE_URL}/files/search_v2`;
 
@@ -42,7 +42,7 @@ beforeEach(() => {
 });
 
 describe('searchFiles(): files/search_v2 filename search', () => {
-  it('POSTs files/search_v2 with the query and filename_only', async () => {
+  it('POSTs files/search_v2 with the query, filename_only and the md/text extensions', async () => {
     const { calls } = mockDropboxFetch(() => json(searchResult([fileMatch('todo.txt')])));
 
     await searchFiles('todo');
@@ -54,7 +54,34 @@ describe('searchFiles(): files/search_v2 filename search', () => {
     expect(calls[0].authorization).toBe('Bearer AT-FRESH');
     expect(JSON.parse(calls[0].rawBody!)).toEqual({
       query: 'todo',
-      options: { filename_only: true, max_results: MAX_SEARCH_RESULTS },
+      options: {
+        filename_only: true,
+        max_results: MAX_SEARCH_RESULTS,
+        file_extensions: ['md', 'txt'],
+      },
+    });
+  });
+
+  it('defaults the search to Markdown and plain text only', () => {
+    expect(DEFAULT_SEARCH_EXTENSIONS).toEqual(['md', 'txt']);
+  });
+
+  it('sends the extensions it is given, normalized for Dropbox', async () => {
+    const { calls } = mockDropboxFetch(() => json(searchResult([])));
+
+    await searchFiles('todo', ['.MD', ' txt ', 'md', '', '  ']);
+
+    expect(JSON.parse(calls[0].rawBody!).options.file_extensions).toEqual(['md', 'txt']);
+  });
+
+  it('leaves file_extensions out when given no extensions (search everything)', async () => {
+    const { calls } = mockDropboxFetch(() => json(searchResult([])));
+
+    await searchFiles('todo', []);
+
+    expect(JSON.parse(calls[0].rawBody!).options).toEqual({
+      filename_only: true,
+      max_results: MAX_SEARCH_RESULTS,
     });
   });
 
