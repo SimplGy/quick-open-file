@@ -97,9 +97,9 @@ function focusSearch(): void {
 }
 
 /**
- * Options: the settings screen replaces the list and hides the footer, so its
- * textarea is the only text field on screen (see the note in index.html). The
- * close button calls `showFiles()`, which brings the footer back.
+ * Options: the settings screen replaces the list as a full-screen view — the
+ * footer (search bar included) is hidden while it is up. The close button
+ * calls `showFiles()`, which brings the footer back.
  */
 function openOptions(): void {
   viewingFile = undefined;

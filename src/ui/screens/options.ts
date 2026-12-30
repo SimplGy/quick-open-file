@@ -5,9 +5,9 @@
  * and a close button, and one field — the comma-separated list of file
  * extensions the Dropbox search looks in. Every keystroke is saved
  * (`src/data/settings.ts`), so there is nothing to submit; the list is back in
- * time for the next search. The footer is hidden while this screen is up (the
- * search box would be a second text field on screen, which turns on the iOS
- * keyboard's field-navigation arrows), so the close button is the way back.
+ * time for the next search. It is a full-screen view like the file view — the
+ * footer (search bar included) is hidden while it is up — so the close button
+ * is the way back.
  */
 import {
   formatSearchExtensions,
