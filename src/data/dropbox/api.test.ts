@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubStorage } from '../../../tests/mocks/globals';
-import { API_BASE_URL, TOKEN_URL, apiErrors, json, mockDropboxFetch, refreshSuccess, tokenErrors } from '../../../tests/mocks/dropbox';
+import { API_BASE_URL, TOKEN_URL, apiErrors, downloadResponse, json, mockDropboxFetch, refreshSuccess, tokenErrors } from '../../../tests/mocks/dropbox';
 import { getItem, setItem } from '../localstore';
 import type { TokenSet } from '../types/dropbox';
-import type { FileRef } from '../types/file';
+import type { FileMetadata } from '../types/file';
 import { AuthRevokedError, isConnected } from './auth';
 import { downloadFile, getCurrentAccount } from './api';
 
@@ -102,24 +102,30 @@ describe('rpc(): users/get_current_account responses', () => {
 });
 
 describe('downloadFile(): files/download by Dropbox id', () => {
-  const file: FileRef = {
-    id: 'id:a4ayc_80_OEAAAAAAAAAXw',
+  const fileId = 'id:a4ayc_80_OEAAAAAAAAAXw';
+  const expectedFile: FileMetadata = {
+    id: fileId,
     name: 'todo.txt',
     path: '/notes/todo.txt',
-    lastUpdatedAt: 1,
+    modifiedAt: Date.parse('2026-01-01T00:00:00Z'),
+    lastUpdatedAt: 0,
   };
 
-  it('POSTs files/download on the content host with the id in Dropbox-API-Arg and returns the text', async () => {
+  it('POSTs files/download with the id in Dropbox-API-Arg and returns the metadata plus the text', async () => {
     seedTokens(freshTokens());
-    const { calls } = mockDropboxFetch(() => new Response('line one\nline two', { status: 200 }));
+    const { calls } = mockDropboxFetch(() => downloadResponse('line one\nline two'));
 
-    await expect(downloadFile(file)).resolves.toBe('line one\nline two');
+    const result = await downloadFile(fileId);
 
+    expect(result.text).toBe('line one\nline two');
+    expect(result.meta).toEqual({ ...expectedFile, lastUpdatedAt: expect.any(Number) });
+    expect(Number.isInteger(result.meta.lastUpdatedAt)).toBe(true);
+    expect(result.meta.lastUpdatedAt).toBeGreaterThan(0);
     expect(calls).toHaveLength(1);
     expect(calls[0].url).toBe(downloadRoute);
     expect(calls[0].method).toBe('POST');
     expect(calls[0].authorization).toBe('Bearer AT-FRESH');
-    expect(JSON.parse(calls[0].dropboxApiArg!)).toEqual({ path: 'id:a4ayc_80_OEAAAAAAAAAXw' });
+    expect(JSON.parse(calls[0].dropboxApiArg!)).toEqual({ path: fileId });
     expect(calls[0].rawBody).toBeNull();
   });
 
@@ -128,10 +134,13 @@ describe('downloadFile(): files/download by Dropbox id', () => {
     const { calls } = mockDropboxFetch((url, _init, call) => {
       if (url === TOKEN_URL) return json(refreshSuccess());
       if (call.authorization === 'Bearer AT-FRESH') return json(apiErrors.expiredAccessToken, 401);
-      return new Response('content', { status: 200 });
+      return downloadResponse('content');
     });
 
-    await expect(downloadFile(file)).resolves.toBe('content');
+    await expect(downloadFile(fileId)).resolves.toEqual({
+      meta: { ...expectedFile, lastUpdatedAt: expect.any(Number) },
+      text: 'content',
+    });
 
     expect(calls.map((call) => call.url)).toEqual([downloadRoute, TOKEN_URL, downloadRoute]);
     expect(calls[2].authorization).toBe('Bearer sl.ACCESS-2');
@@ -142,7 +151,7 @@ describe('downloadFile(): files/download by Dropbox id', () => {
     seedTokens(freshTokens());
     const { calls } = mockDropboxFetch(() => json(apiErrors.missingScope, 401));
 
-    await expect(downloadFile(file)).rejects.toThrow(/Dropbox API files\/download failed \(401\)/);
+    await expect(downloadFile(fileId)).rejects.toThrow(/Dropbox API files\/download failed \(401\)/);
 
     expect(calls).toHaveLength(1);
   });
@@ -151,14 +160,21 @@ describe('downloadFile(): files/download by Dropbox id', () => {
     seedTokens(freshTokens());
     mockDropboxFetch(() => new Response('{"error_summary":"path/not_found/.."}', { status: 409 }));
 
-    await expect(downloadFile(file)).rejects.toThrow(/Dropbox API files\/download failed \(409\).*path\/not_found/);
+    await expect(downloadFile(fileId)).rejects.toThrow(/Dropbox API files\/download failed \(409\).*path\/not_found/);
+  });
+
+  it('fails fast when the response carries no usable file metadata', async () => {
+    seedTokens(freshTokens());
+    mockDropboxFetch(() => new Response('content', { status: 200 }));
+
+    await expect(downloadFile(fileId)).rejects.toThrow(/returned no usable file metadata/);
   });
 
   it('clears the session when the 401-triggered refresh is invalid_grant', async () => {
     seedTokens(freshTokens());
     mockDropboxFetch((url) => (url === TOKEN_URL ? json(tokenErrors.invalidGrantRefresh, 400) : json(apiErrors.expiredAccessToken, 401)));
 
-    await expect(downloadFile(file)).rejects.toThrow(AuthRevokedError);
+    await expect(downloadFile(fileId)).rejects.toThrow(AuthRevokedError);
     expect(isConnected()).toBe(false);
   });
 });

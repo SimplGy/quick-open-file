@@ -213,7 +213,18 @@ const PRESEED = `(() => {
     if (url.includes('files/download')) {
       const id = JSON.parse(init.headers['Dropbox-API-Arg']).path;
       if ((fixture.fail ?? []).includes(id)) return new Response('server error', { status: 500 });
-      return new Response(data.content[id] ?? '', { status: 200 });
+      const file = data.files[id];
+      if (!file) return new Response('not found', { status: 409 });
+      const metadata = {
+        id: file.id,
+        name: file.name,
+        path_display: file.path,
+        client_modified: new Date(file.modifiedAt).toISOString(),
+      };
+      return new Response(data.content[id] ?? '', {
+        status: 200,
+        headers: { 'Dropbox-API-Result': JSON.stringify(metadata) },
+      });
     }
     return realFetch(input, init);
   };

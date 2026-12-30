@@ -18,7 +18,7 @@
  * Deliberately dropped until something needs them: rev, size, content_hash,
  * server_modified, sharing_info, ... The file's contents are never stored here either.
  */
-export interface FileRef {
+export interface FileMetadata {
   /** Dropbox file id, e.g. `id:a4ayc_80_OEAAAAAAAAAXw`. Same id = same file. */
   id: string;
   /** Pretty file name — the last path component, e.g. `todo.txt`. Never contains a slash. */
@@ -40,5 +40,10 @@ export interface FileRef {
    * `0` means "never checked".
    */
   lastUpdatedAt: number;
+}
+
+export interface FullFile {
+  meta: FileMetadata;
+  text: string;
 }
 

@@ -8,7 +8,7 @@
  * The persistent search bar and the tiny status line stay in the footer
  * (signed-in chrome, main.ts).
  */
-import type { FileRef } from '../../data/types/file';
+import type { FileMetadata } from '../../data/types/file';
 import { el, make } from '../../utils/dom';
 import { extensionOf, formatDate, withoutExtension } from '../../utils/format';
 import { renderMarkdown } from '../../utils/markdown';
@@ -19,7 +19,7 @@ const root = el('#screen');
 
 export interface OpenFile {
   /** The file that was opened (Dropbox id, pretty name, optional display path). */
-  file: FileRef;
+  file?: FileMetadata;
   /** The file's text, once loaded from Dropbox. */
   text?: string;
   /** A one-line notice shown instead of the body (e.g. "Loading…" or a load error). */
@@ -43,19 +43,21 @@ export function showFileView(open?: OpenFile): void {
   // last 7 days, a date beyond that — so the list can stay clean and only flag
   // recent activity.
   const heading = make('div', 'file-heading');
-  heading.append(make('h1', 'file-title', withoutExtension(open.file.name)));
-  if (open.file.modifiedAt !== undefined) {
-    const modified = relativeTime(open.file.modifiedAt) ?? formatDate(open.file.modifiedAt);
-    heading.append(make('p', 'file-modified', `Modified: ${modified}`));
+  if (open.file) {
+    heading.append(make('h1', 'file-title', withoutExtension(open.file.name)));
+    if (open.file.modifiedAt !== undefined) {
+      const modified = relativeTime(open.file.modifiedAt) ?? formatDate(open.file.modifiedAt);
+      heading.append(make('p', 'file-modified', `Modified: ${modified}`));
+    }
   }
 
   const header = make('header', 'file-header');
   header.append(heading, closeButton);
 
-  const body = open.notice === undefined ? fileBody(open.file, open.text ?? '') : make('p', 'file-notice', open.notice);
-
   const article = make('article', 'file-view');
-  article.append(header, body);
+  article.append(header);
+  if (open.notice !== undefined) article.append(make('p', 'file-notice', open.notice));
+  else if (open.file) article.append(fileBody(open.file, open.text ?? ''));
   root.replaceChildren(article);
 }
 
@@ -65,7 +67,7 @@ export function showFileView(open?: OpenFile): void {
  * `renderMarkdown()`, which escapes raw HTML in the source and drops unsafe
  * URLs, so it is safe to hand to `innerHTML` — the one place the app does.
  */
-function fileBody(file: FileRef, text: string): HTMLElement {
+function fileBody(file: FileMetadata, text: string): HTMLElement {
   if (extensionOf(file.name) === 'md') {
     const rendered = make('div', 'file-markdown');
     rendered.innerHTML = renderMarkdown(text);

@@ -1,6 +1,7 @@
 import { getAccessToken } from './auth';
 import type { Account } from '../types/dropbox';
-import type { FileRef } from '../types/file';
+import type { FullFile } from '../types/file';
+import { fileMetadataFromHeader } from './file-metadata';
 
 const API_BASE_URL = 'https://api.dropboxapi.com/2';
 const CONTENT_BASE_URL = 'https://content.dropboxapi.com/2';
@@ -56,8 +57,8 @@ export function getCurrentAccount(): Promise<Account> {
  * The file is addressed by its Dropbox id (`path: "id:..."`), so a rename or
  * move on Dropbox's side doesn't matter.
  */
-export async function downloadFile(file: FileRef): Promise<string> {
-  const arg = { path: file.id };
+export async function downloadFile(fileId: string): Promise<FullFile> {
+  const arg = { path: fileId };
   let response = await download('files/download', arg, await getAccessToken());
   let body = await response.text();
   if (response.status === 401 && STALE_TOKEN_ERRORS.some((tag) => body.includes(tag))) {
@@ -67,5 +68,9 @@ export async function downloadFile(file: FileRef): Promise<string> {
   if (!response.ok) {
     throw new Error(`Dropbox API files/download failed (${response.status}): ${body}`);
   }
-  return body;
+  const meta = fileMetadataFromHeader(response.headers.get('Dropbox-API-Result'), Date.now());
+  if (!meta) {
+    throw new Error('Dropbox API files/download returned no usable file metadata');
+  }
+  return { meta, text: body };
 }

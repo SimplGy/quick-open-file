@@ -15,20 +15,20 @@
  * server check. Persistence goes through `./localstore`, which owns the key.
  */
 import { getItem, setItem } from './localstore';
-import type { FileRef } from './types/file';
+import type { FileMetadata } from './types/file';
 
 /** How many recently opened files are kept. Anything older is evicted. */
 export const MAX_RECENT_FILES = 30;
 
 /** Trimmed FileRef, or undefined when the entry is unusable (no id/name or no integer lastUpdatedAt). */
-function cleanFileRef(entry: unknown): FileRef | undefined {
+function cleanFileMetadata(entry: unknown): FileMetadata | undefined {
   if (typeof entry !== 'object' || entry === null) return undefined;
   const { id, name, path, modifiedAt, lastUpdatedAt } = entry as Record<string, unknown>;
   const cleanId = typeof id === 'string' ? id.trim() : '';
   const cleanName = typeof name === 'string' ? name.trim() : '';
   if (!cleanId || !cleanName) return undefined;
   if (typeof lastUpdatedAt !== 'number' || !Number.isInteger(lastUpdatedAt) || lastUpdatedAt < 0) return undefined;
-  const file: FileRef = { id: cleanId, name: cleanName, lastUpdatedAt };
+  const file: FileMetadata = { id: cleanId, name: cleanName, lastUpdatedAt };
   const cleanPath = typeof path === 'string' ? path.trim() : '';
   if (cleanPath) file.path = cleanPath;
   if (typeof modifiedAt === 'number' && Number.isInteger(modifiedAt) && modifiedAt >= 0) file.modifiedAt = modifiedAt;
@@ -47,26 +47,26 @@ function cleanFileRef(entry: unknown): FileRef | undefined {
  *   an integer millisecond timestamp (≥ 0) is stored as no `modifiedAt` at all
  * - anything past `limit` entries is evicted oldest-first
  */
-export function pushRecentFile(files: readonly FileRef[], file: FileRef, limit = MAX_RECENT_FILES): FileRef[] {
-  const entry = cleanFileRef(file);
+export function pushRecentFile(files: readonly FileMetadata[], file: FileMetadata, limit = MAX_RECENT_FILES): FileMetadata[] {
+  const entry = cleanFileMetadata(file);
   if (!entry) return [...files];
   const withoutRepeat = files.filter((existing) => existing.id !== entry.id);
   return [entry, ...withoutRepeat].slice(0, limit);
 }
 
 /** The stored recent files, newest first. Absent/corrupt storage reads as empty. */
-export function loadRecentFiles(): FileRef[] {
+export function loadRecentFiles(): FileMetadata[] {
   const parsed = getItem('openedFiles');
   if (!Array.isArray(parsed)) return [];
-  const files: FileRef[] = [];
+  const files: FileMetadata[] = [];
   for (const entry of parsed) {
-    const ref = cleanFileRef(entry);
-    if (ref) files.push(ref);
+    const file = cleanFileMetadata(entry);
+    if (file) files.push(file);
   }
   return files.slice(0, MAX_RECENT_FILES);
 }
 
-function saveRecentFiles(files: FileRef[]): void {
+function saveRecentFiles(files: FileMetadata[]): void {
   setItem('openedFiles', files);
 }
 
@@ -75,8 +75,8 @@ function saveRecentFiles(files: FileRef[]): void {
  * beyond MAX_RECENT_FILES, persist, and return the new list. An entry without
  * an id or name is ignored and never touches storage.
  */
-export function recordOpenedFile(file: FileRef): FileRef[] {
-  if (!cleanFileRef(file)) return loadRecentFiles();
+export function recordOpenedFile(file: FileMetadata): FileMetadata[] {
+  if (!cleanFileMetadata(file)) return loadRecentFiles();
   const files = pushRecentFile(loadRecentFiles(), file);
   saveRecentFiles(files);
   return files;
@@ -88,7 +88,7 @@ export function recordOpenedFile(file: FileRef): FileRef[] {
  * Only the recent-files entry goes: the file itself, its contents and the
  * search history are untouched, so opening it again puts it back.
  */
-export function removeRecentFile(id: string): FileRef[] {
+export function removeRecentFile(id: string): FileMetadata[] {
   const files = loadRecentFiles().filter((file) => file.id !== id);
   saveRecentFiles(files);
   return files;

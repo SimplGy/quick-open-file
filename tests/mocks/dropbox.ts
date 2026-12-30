@@ -82,6 +82,21 @@ export const apiErrors = {
 export const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
+export const fileMetadata = (overrides: Record<string, unknown> = {}) => ({
+  id: 'id:a4ayc_80_OEAAAAAAAAAXw',
+  name: 'todo.txt',
+  path_lower: '/notes/todo.txt',
+  path_display: '/notes/todo.txt',
+  client_modified: '2026-01-01T00:00:00Z',
+  server_modified: '2026-01-02T00:00:00Z',
+  rev: '0123456789abcdef',
+  size: 42,
+  ...overrides,
+});
+
+export const downloadResponse = (text: string, metadata: Record<string, unknown> = fileMetadata(), status = 200) =>
+  new Response(text, { status, headers: { 'Dropbox-API-Result': JSON.stringify(metadata) } });
+
 export interface RecordedCall {
   url: string;
   method: string;

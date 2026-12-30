@@ -98,7 +98,7 @@ describe('searchFiles(): files/search_v2 filename search', () => {
     expect(calls).toHaveLength(0);
   });
 
-  it('maps file matches to FileRefs stamped with a fresh lastUpdatedAt', async () => {
+  it('maps file matches to FileMetadata entries stamped with a fresh lastUpdatedAt', async () => {
     const before = Date.now();
     mockDropboxFetch(() =>
       json(

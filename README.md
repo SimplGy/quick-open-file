@@ -65,10 +65,10 @@ The signed-in home screen shows one section — the search results while a searc
 
 - **"🔍 Search results" (only while a search is active):** shown after a query is submitted; recent files are not shown at all while searching. Tapping a row opens that file in the file view (screen 2). A search with zero matches shows `No results.` under the heading.
 - **"🕘 Recent files" (only when there is no active search):** the recently opened files, newest first — a stack of the last `MAX_RECENT_FILES` (30) opened files in `localStorage` under `fast-open:opened` (`src/data/recent-files.ts`; the Dropbox file id is the identity, so reopening a file moves it to the front instead of duplicating it). The whole section is left out when there are no recent files (a fresh install before any file has been opened) — so on that first run the screen is empty.
-- **Rows:** one tappable button per file — the file name **without its extension** as the bold title (`Recipe - Thai Green Curry`), the full path in small muted text underneath, file name and extension included (`/_vault/…/Recipe - Thai Green Curry.md`), and a third small muted line `Modified: <time>`. That time is relative for anything modified in the last 7 days — `3 hours, 12 minutes ago` under 24 hours, `2 days, 3 hours ago` from 24 hours up to 7 days (`relativeTime()` in `src/utils/time.ts`, tested by the co-located `src/utils/time.test.ts`) — and a locale-formatted date beyond that (`formatDate()` in `src/utils/format.ts`, e.g. `Modified: 12/20/2026` in en-US). The line only appears when Dropbox sent a `client_modified` (`FileRef.modifiedAt`). A file with no `path` falls back to its full name in the subtitle. Match highlighting is a later refinement.
+- **Rows:** one tappable button per file — the file name **without its extension** as the bold title (`Recipe - Thai Green Curry`), the full path in small muted text underneath, file name and extension included (`/_vault/…/Recipe - Thai Green Curry.md`), and a third small muted line `Modified: <time>`. That time is relative for anything modified in the last 7 days — `3 hours, 12 minutes ago` under 24 hours, `2 days, 3 hours ago` from 24 hours up to 7 days (`relativeTime()` in `src/utils/time.ts`, tested by the co-located `src/utils/time.test.ts`) — and a locale-formatted date beyond that (`formatDate()` in `src/utils/format.ts`, e.g. `Modified: 12/20/2026` in en-US). The line only appears when Dropbox sent a `client_modified` (`FileMetadata.modifiedAt`). A file with no `path` falls back to its full name in the subtitle. Match highlighting is a later refinement.
 - The search bar and status line stay pinned in the footer, so the query can be edited without leaving the screen; submitting an empty query — or emptying the field with the native × clear button or by deleting the text — clears the active search, so the recent-files section comes back.
 - **Scrolling:** `body` is a `100dvh` flex column that never scrolls itself; `<main id="screen">` takes the space above the footer and doesn't scroll either — each screen's own element (`.file-section` for the list, `.file-view` for a file) is its own scroll container. Because every render creates a fresh element and replaces the old one, new content always starts scrolled to the top (a newly submitted search shows the top of its results) with no scrolling code.
-- `showFileList({ search, recent, onPick })`: `search` is the active query's `FileRef[]` or `null` (show recent files instead), `recent` is the recent-files stack (ignored while searching, omitted when empty), `onPick(file)` fires on tap. Entries are `FileRef`s (`src/data/types/file.d.ts`): Dropbox file `id`, pretty `name`, optional `path`, optional `modifiedAt` (content modification time from Dropbox's `client_modified`, integer epoch ms) and `lastUpdatedAt` (integer epoch ms of the last server check — `0` means never checked).
+- `showFileList({ search, recent, onPick })`: `search` is the active query's `FileMetadata[]` or `null` (show recent files instead), `recent` is the recent-files stack (ignored while searching, omitted when empty), `onPick(file)` fires on tap. Entries are `FileMetadata`s (`src/data/types/file.d.ts`): Dropbox file `id`, pretty `name`, optional `path`, optional `modifiedAt` (content modification time from Dropbox's `client_modified`, integer epoch ms) and `lastUpdatedAt` (integer epoch ms of the last server check — `0` means never checked).
 
 ### Screen flow
 
@@ -84,6 +84,19 @@ flowchart LR
     File -->|"Disconnect"| Splash
     List -->|"Disconnect"| Splash
 ```
+
+## Routing
+
+The URL is the app's state. There is no router library: `src/utils/route.ts` parses and formats the URL, and `src/ui/router.ts` pushes history entries and reports changes.
+
+| Screen | URL |
+|---|---|
+| File list | `/` |
+| Search for `meat` | `/?s=meat` |
+| Options | `/#/options` |
+| File view | `/#/file/<file id>` |
+
+- **`s` is the search**. It changes on Enter (a new history entry, so Back steps through searches) and when the box is cleared. Loading a URL with `s` fills the box and runs the search.
 
 ## Dropbox setup
 
@@ -261,7 +274,7 @@ Tests that are coupled to one source file are **co-located**: they sit next to i
 - `tests/mocks/globals.ts` — fake `location` / `history` and in-memory `localStorage` / `sessionStorage` globals, so URL handling and storage are asserted as values.
 - `src/data/dropbox/auth.test.ts` — `authorizeUrl()`, every `completeLogin()` outcome, and `getAccessToken()` / refresh outcomes.
 - `src/data/dropbox/api.test.ts` — `rpc()` / `get_current_account` outcomes, and `downloadFile()` (`files/download` on the content host: `Dropbox-API-Arg` with the file id, text response, 401 refresh-retry, error statuses).
-- `src/data/dropbox/search.test.ts` — `searchFiles()`: the `files/search_v2` request (query + `filename_only`), match → `FileRef` mapping (folders/deleted skipped, optional path, `client_modified` → `modifiedAt` epoch ms, fresh `lastUpdatedAt`), the raw response handed back alongside the files, empty query, paging (`has_more` ignored for now), API errors, 401 refresh-retry.
+- `src/data/dropbox/search.test.ts` — `searchFiles()`: the `files/search_v2` request (query + `filename_only`), match → `FileMetadata` mapping (folders/deleted skipped, optional path, `client_modified` → `modifiedAt` epoch ms, fresh `lastUpdatedAt`), the raw response handed back alongside the files, empty query, paging (`has_more` ignored for now), API errors, 401 refresh-retry.
 - `src/data/dropbox/connection.test.ts` — the A–H states via `resolveConnection()`, including a full `authorizeUrl()` → callback → connected run.
 The request-level tests assert the documented contract exactly: authorize URL carries only the documented parameters (`client_id`, `response_type=code`, `redirect_uri`, `state`, `code_challenge`, `code_challenge_method=S256`, `token_access_type=offline`) with a spec-shaped verifier (43–128 chars of `[A-Za-z0-9-._~]`); token exchange is a form-encoded `POST https://api.dropboxapi.com/oauth2/token` with exactly `code`, `grant_type=authorization_code`, `client_id`, `redirect_uri`, `code_verifier`; refresh is the same endpoint with exactly `grant_type=refresh_token`, `refresh_token`, `client_id`.
 
@@ -296,14 +309,14 @@ This app prioritizes a simple, flat key-value storage model rather than complex 
 - **Auth & session state:** Per-user Dropbox credentials (such as access and refresh tokens, plus any related OAuth metadata needed for renewal).
 - **Recent file index:** A bounded recency list mapping file IDs to metadata (such as names), sized around the last 10–30 opened files.
 - **Recent searches:** `fast-open:searches` — the last `MAX_SEARCH_HISTORY` (30) executed queries, newest first, JSON array of strings. Capped/evicted on every push (`src/data/search-history.ts`, tested by the co-located `src/data/search-history.test.ts`); a repeated query moves to the front instead of duplicating.
-- **Recent files:** `fast-open:opened` — the last `MAX_RECENT_FILES` (30) opened files, newest first, JSON array of `{ id, name, path?, modifiedAt?, lastUpdatedAt }` (a `FileRef` from `src/data/types/file.d.ts`: Dropbox file id, pretty file name, optional display path, optional content modification time from Dropbox's `client_modified`, and the epoch-ms timestamp of the last server check). Capped/evicted on every open (`src/data/recent-files.ts`, tested by the co-located `src/data/recent-files.test.ts`); the Dropbox `id` is the identity, so reopening a file moves it to the front instead of duplicating it, and a rename or move refreshes the single entry's name, path and `modifiedAt`. Entries without a valid integer `lastUpdatedAt` are dropped on read; an invalid `modifiedAt` is left out of the entry rather than rejecting it. This is what the file list shows when there is no search.
+- **Recent files:** `fast-open:opened` — the last `MAX_RECENT_FILES` (30) opened files, newest first, JSON array of `{ id, name, path?, modifiedAt?, lastUpdatedAt }` (a `FileMetadata` from `src/data/types/file.d.ts`: Dropbox file id, pretty file name, optional display path, optional content modification time from Dropbox's `client_modified`, and the epoch-ms timestamp of the last server check). Capped/evicted on every open (`src/data/recent-files.ts`, tested by the co-located `src/data/recent-files.test.ts`); the Dropbox `id` is the identity, so reopening a file moves it to the front instead of duplicating it, and a rename or move refreshes the single entry's name, path and `modifiedAt`. Entries without a valid integer `lastUpdatedAt` are dropped on read; an invalid `modifiedAt` is left out of the entry rather than rejecting it. This is what the file list shows when there is no search.
 - **Recent file contents cache:** Keyed directly by file ID (e.g., `file:<id>:content`), capped to a small working set such as the 2 most recently opened files.
 
 Even when a value holds structured JSON (like a recency list or cached file entry), the storage layer itself stays uniform: key in, value out, with explicit pruning when lists exceed their cap.
 
 Every key and the JSON encoding live in one file: `src/data/localstore.ts` (the persistence service, tested by the co-located `src/data/localstore.test.ts`). It exposes `STORAGE_KEYS` plus `getItem(key)` / `setItem(key, value)` / `removeItem(key)` addressed by logical name (`'searchHistory'`, `'openedFiles'`, `'dropboxTokens'`); the data modules (`search-history.ts`, `recent-files.ts`, `dropbox/auth.ts`) and their tests go through it and never touch `localStorage` directly, so renaming a key is a one-file change.
 
-The shapes of those values live in `src/data/types/` as declaration files: `file.d.ts` (`FileRef` — Dropbox `id`, pretty `name`, optional `path`, optional `modifiedAt` from `client_modified`, `lastUpdatedAt` in epoch ms), `search.d.ts` (`SearchFilesResult` — mapped `files` plus Dropbox's `raw` response) and `dropbox.d.ts` (`Account`, `TokenSet`, `ConnectionState`). Every consumer pulls them in with `import type`, so the type files emit no runtime code.
+The shapes of those values live in `src/data/types/` as declaration files: `file.d.ts` (`FileMetadata` — Dropbox `id`, pretty `name`, optional `path`, optional `modifiedAt` from `client_modified`, `lastUpdatedAt` in epoch ms), `search.d.ts` (`SearchFilesResult` — mapped `files` plus Dropbox's `raw` response) and `dropbox.d.ts` (`Account`, `TokenSet`, `ConnectionState`). Every consumer pulls them in with `import type`, so the type files emit no runtime code.
 
 - **Security note:** Keep OAuth tokens isolated from general app caches, avoid committing secrets, and treat cached file contents as a convenience cache that can always be re-fetched from Dropbox.
 

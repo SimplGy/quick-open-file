@@ -21,7 +21,7 @@
  * the tap opens. The search bar stays pinned in the footer, so the query can be
  * edited without leaving the screen.
  */
-import type { FileRef } from '../../data/types/file';
+import type { FileMetadata } from '../../data/types/file';
 import { el, make } from '../../utils/dom';
 import { withoutExtension } from '../../utils/format';
 import { relativeTime } from '../../utils/time';
@@ -31,15 +31,15 @@ const root = el('#screen');
 
 export interface FileListOptions {
   /** Results for the active search; `null` when there is no search (no search-results section at all). */
-  search: readonly FileRef[] | null;
+  search: readonly FileMetadata[] | null;
   /** Recently opened files, newest first. Shown even while searching, minus any file already in the results. */
-  recent: readonly FileRef[];
+  recent: readonly FileMetadata[];
   /** Show the first-run intro when there is nothing to list (no recent files and no searches yet). */
   intro: boolean;
   /** Called with the file the user tapped. */
-  onPick: (file: FileRef) => void;
+  onPick: (file: FileMetadata) => void;
   /** Called with a recent file the user removed in edit mode (drop it from the list). */
-  onRemove: (file: FileRef) => void;
+  onRemove: (file: FileMetadata) => void;
 }
 
 /** The options of the list currently on screen; edit mode repaints from them. */
@@ -97,7 +97,7 @@ function paint(): void {
  * not want listed can be dropped from the recents; Done switches back.
  */
 function recentsSection(
-  files: readonly FileRef[],
+  files: readonly FileMetadata[],
   { search, onPick, onRemove }: Pick<FileListOptions, 'search' | 'onPick' | 'onRemove'>,
 ): HTMLElement {
   const section = make('section', 'file-section');
@@ -134,9 +134,9 @@ function introSection(): HTMLElement {
  * also gets a remove button beside it.
  */
 function rows(
-  files: readonly FileRef[],
-  onPick: (file: FileRef) => void,
-  onRemove?: (file: FileRef) => void,
+  files: readonly FileMetadata[],
+  onPick: (file: FileMetadata) => void,
+  onRemove?: (file: FileMetadata) => void,
 ): HTMLOListElement {
   const list = make('ol', 'file-list');
   for (const file of files) {

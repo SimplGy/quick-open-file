@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { stubStorage } from '../../tests/mocks/globals';
 import { STORAGE_KEYS, getItem } from './localstore';
-import type { FileRef } from './types/file';
+import type { FileMetadata } from './types/file';
 import { MAX_RECENT_FILES, loadRecentFiles, pushRecentFile, recordOpenedFile, removeRecentFile } from './recent-files';
 
 /** What is currently persisted as the recent files (undefined when nothing is). */
 const stored = () => getItem('openedFiles');
 /** A FileRef whose Dropbox id is derived from its name, with `/notes/<name>` as path unless given. */
-const file = (name: string, path: string = `/notes/${name}`, lastUpdatedAt = 1_700_000_000_000): FileRef => ({
+const file = (name: string, path: string = `/notes/${name}`, lastUpdatedAt = 1_700_000_000_000): FileMetadata => ({
   id: `id:${name}`,
   name,
   path,
@@ -87,7 +87,7 @@ describe('pushRecentFile(): the pure recent-files reducer', () => {
 
   it('refreshes modifiedAt when a reopened file moves to the front', () => {
     const recent = [file('b.txt'), { ...file('a.txt'), modifiedAt: 1 }];
-    const reopened: FileRef = { ...file('a.txt'), lastUpdatedAt: 1_700_000_999_000, modifiedAt: 2 };
+    const reopened: FileMetadata = { ...file('a.txt'), lastUpdatedAt: 1_700_000_999_000, modifiedAt: 2 };
     expect(pushRecentFile(recent, reopened)).toEqual([reopened, file('b.txt')]);
   });
 
@@ -105,7 +105,7 @@ describe('pushRecentFile(): the pure recent-files reducer', () => {
 
   it('keeps one entry per Dropbox id and refreshes name, path and lastUpdatedAt on reopen', () => {
     const recent = [file('old-name.txt')];
-    const refreshed: FileRef = {
+    const refreshed: FileMetadata = {
       id: 'id:old-name.txt',
       name: 'new-name.txt',
       path: '/archive/new-name.txt',
@@ -116,7 +116,7 @@ describe('pushRecentFile(): the pure recent-files reducer', () => {
 
   it('keeps files that share a name and path apart when their ids differ', () => {
     const recent = [file('todo.txt')];
-    const replacement: FileRef = { id: 'id:recreated', name: 'todo.txt', path: '/notes/todo.txt', lastUpdatedAt: 1 };
+    const replacement: FileMetadata = { id: 'id:recreated', name: 'todo.txt', path: '/notes/todo.txt', lastUpdatedAt: 1 };
     expect(pushRecentFile(recent, replacement)).toEqual([replacement, file('todo.txt')]);
   });
 
@@ -132,7 +132,7 @@ describe('pushRecentFile(): the pure recent-files reducer', () => {
   });
 
   it('keeps only the 30 most recent after many opens', () => {
-    let recent: FileRef[] = [];
+    let recent: FileMetadata[] = [];
     for (let i = 1; i <= 100; i++) recent = pushRecentFile(recent, file(`f${i}.txt`));
     expect(recent).toHaveLength(MAX_RECENT_FILES);
     expect(recent[0]).toEqual(file('f100.txt'));
