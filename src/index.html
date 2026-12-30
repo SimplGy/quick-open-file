@@ -17,6 +17,11 @@
   <body>
     <main id="screen" class="screen"></main>
     <footer>
+      <!-- This is the app's only text field, and it is the only one on screen at
+           any time (the options screen hides the footer while its textarea is up).
+           iOS enables the keyboard accessory bar's next/previous arrows when
+           another text-entry field exists; the bar itself is drawn by iOS and no
+           web API hides it. enterkeyhint="search" labels the return key "search". -->
       <search id="search" class="search" hidden>
         <input
           id="search-input"
