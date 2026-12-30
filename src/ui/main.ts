@@ -5,6 +5,7 @@ import { downloadFile } from '../data/dropbox/api';
 import { disconnect } from '../data/dropbox/auth';
 import { resolveConnection } from '../data/dropbox/connection';
 import { searchFiles } from '../data/dropbox/search';
+import { loadLastOpenedAt, recordAppOpened, shouldResumeLastFile } from '../data/last-opened';
 import { loadRecentFiles, recordOpenedFile } from '../data/recent-files';
 import { recordSearch } from '../data/search-history';
 import { requestPersistentStorage } from '../data/storage';
@@ -54,6 +55,24 @@ function showFiles(): void {
   });
 }
 
+/**
+ * Where the signed-in app lands on open (startup and every return to the app):
+ * after an hour or more away it starts fresh on the file list with the search
+ * box focused and ready to type. The timestamp is refreshed on every open so
+ * the next one can tell how long it has been.
+ */
+function landSignedIn(): void {
+  const lastOpenedAt = loadLastOpenedAt();
+  recordAppOpened();
+  showFiles();
+  if (!shouldResumeLastFile(lastOpenedAt)) focusSearch();
+}
+
+/** Put the cursor in the search box, ready to type (without scrolling the page). */
+function focusSearch(): void {
+  searchInput.focus({ preventScroll: true });
+}
+
 function showConnected(account: Account): void {
   hideSignedOut();
   status.textContent = `Connected as ${account.name.display_name}`;
@@ -61,7 +80,7 @@ function showConnected(account: Account): void {
   connectButton.hidden = true;
   disconnectButton.hidden = false;
   searchBar.hidden = false;
-  showFiles();
+  landSignedIn();
 }
 
 /** Back to the splash, clearing whatever signed-in screen was showing. */

@@ -4,8 +4,8 @@
  * Everything persistent is kept in `localStorage` as JSON. The key names and
  * the encoding stay private to this file, so renaming a key (or swapping the
  * backing store later) is a change here only. Callers address data by a short
- * logical name — `'searchHistory'`, `'openedFiles'`, `'dropboxTokens'` — and
- * never touch `localStorage` themselves.
+ * logical name — `'searchHistory'`, `'openedFiles'`, `'dropboxTokens'`,
+ * `'lastOpenedAt'` — and never touch `localStorage` themselves.
  */
 
 /** Logical name -> the actual localStorage key. */
@@ -13,6 +13,7 @@ export const STORAGE_KEYS = {
   searchHistory: 'fast-open:searches',
   openedFiles: 'fast-open:opened',
   dropboxTokens: 'fast-open:dropbox-tokens',
+  lastOpenedAt: 'fast-open:last-opened',
 } as const;
 
 export type StoreKey = keyof typeof STORAGE_KEYS;
