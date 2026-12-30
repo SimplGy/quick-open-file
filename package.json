@@ -16,5 +16,8 @@
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^4.1.12"
+  },
+  "dependencies": {
+    "marked": "^18.4.5"
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, normalizeExtensions, withoutExtension } from './format';
+import { extensionOf, formatDate, normalizeExtensions, withoutExtension } from './format';
 
 describe('withoutExtension()', () => {
   it('drops the last extension', () => {
@@ -27,6 +27,26 @@ describe('withoutExtension()', () => {
 
   it('returns an empty string unchanged', () => {
     expect(withoutExtension('')).toBe('');
+  });
+});
+
+describe('extensionOf()', () => {
+  it('returns the last extension, lowercased', () => {
+    expect(extensionOf('todo.txt')).toBe('txt');
+    expect(extensionOf('Recipe - Thai Green Curry.MD')).toBe('md');
+    expect(extensionOf('archive.tar.gz')).toBe('gz');
+  });
+
+  it('returns an empty string when there is no extension', () => {
+    expect(extensionOf('Makefile')).toBe('');
+    expect(extensionOf('README')).toBe('');
+    expect(extensionOf('todo.')).toBe('');
+    expect(extensionOf('')).toBe('');
+  });
+
+  it('treats a leading dot as part of the name, not an extension', () => {
+    expect(extensionOf('.gitignore')).toBe('');
+    expect(extensionOf('.config.json')).toBe('json');
   });
 });
 

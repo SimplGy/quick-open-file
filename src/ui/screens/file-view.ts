@@ -3,12 +3,15 @@
  *
  * Renders the opened text file into <main id="screen">: a header bar with the
  * file name (no extension, no path), its `Modified:` stamp and a close button
- * in the top right, then the file's text below it. The persistent search bar
- * and the tiny status line stay in the footer (signed-in chrome, main.ts).
+ * in the top right, then the file's contents below it — rendered Markdown for a
+ * `.md` file (`renderMarkdown()`), verbatim monospace text for anything else.
+ * The persistent search bar and the tiny status line stay in the footer
+ * (signed-in chrome, main.ts).
  */
 import type { FileRef } from '../../data/types/file';
 import { el, make } from '../../utils/dom';
-import { formatDate, withoutExtension } from '../../utils/format';
+import { extensionOf, formatDate, withoutExtension } from '../../utils/format';
+import { renderMarkdown } from '../../utils/markdown';
 import { relativeTime } from '../../utils/time';
 
 /** The <main> every signed-in screen renders into (index.html). */
@@ -49,12 +52,26 @@ export function showFileView(open?: OpenFile): void {
   const header = make('header', 'file-header');
   header.append(heading, closeButton);
 
-  const body =
-    open.notice === undefined ? make('pre', 'file-text', open.text ?? '') : make('p', 'file-notice', open.notice);
+  const body = open.notice === undefined ? fileBody(open.file, open.text ?? '') : make('p', 'file-notice', open.notice);
 
   const article = make('article', 'file-view');
   article.append(header, body);
   root.replaceChildren(article);
+}
+
+/**
+ * The file's contents: Markdown files (`.md`) render as formatted HTML; every
+ * other type is shown verbatim in monospace. The HTML comes from
+ * `renderMarkdown()`, which escapes raw HTML in the source and drops unsafe
+ * URLs, so it is safe to hand to `innerHTML` — the one place the app does.
+ */
+function fileBody(file: FileRef, text: string): HTMLElement {
+  if (extensionOf(file.name) === 'md') {
+    const rendered = make('div', 'file-markdown');
+    rendered.innerHTML = renderMarkdown(text);
+    return rendered;
+  }
+  return make('pre', 'file-text', text);
 }
 
 /** Clear <main>. */

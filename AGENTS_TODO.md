@@ -18,7 +18,7 @@ Agent instructions:
 - [x] Move. The modified date stamp into the header of the single file view. It’ll usually be hidden from the file list, but I guess let’s do show it if the modified day is newer than seven days to kinda highlight recent activity files. — 2026-12-29
 - [x] When doing the search query against the search V2 point with Dropbox filter the extensions to just MD and text — 2026-12-29
 - [x] create an option screen for the app. The options are gonna get persistent to local storage so add a separate service like the other ones for the local storage persistence. The only option we need right now is the list of extensions that we search against and those are gonna default to MD, text. Just a single text area, separated is a fine way to specify this. — 2026-12-29
-- [ ] render marked down in the single file view, but only if the file extension is dot MD. Moana pull independency that uses JavaScript to render markdown source choose the dependency that is the combination of popular but also very lightweight. It doesn’t need to be super full featured. It just needs to be pretty pretty simple and lightweight without a lot of dependency of it’s onwn
+- [x] render marked down in the single file view, but only if the file extension is dot MD. Moana pull independency that uses JavaScript to render markdown source choose the dependency that is the combination of popular but also very lightweight. It doesn’t need to be super full featured. It just needs to be pretty pretty simple and lightweight without a lot of dependency of it’s onwn — 2026-12-29 (marked)
 
 ### Notes
 

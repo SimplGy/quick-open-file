@@ -1,6 +1,7 @@
 $font-stack: system-ui, -apple-system, sans-serif;
 $mono-stack: ui-monospace, SFMono-Regular, Menlo, monospace;
 $footer-bg: #0f3554;
+$link: #0162f8;
 $splash-bg: #ffe679;
 $muted: #6b7c8c;
 $font-small: 0.75rem;
@@ -111,6 +112,116 @@ body {
 .file-notice {
   margin: 0;
   color: $muted;
+}
+
+/* Rendered Markdown (`.md` files): readable prose, a little smaller than the
+   monospace view since it is set in the UI font. */
+.file-markdown {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.file-markdown h1 {
+  margin: 0 0 12px;
+  color: $footer-bg;
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+.file-markdown h2 {
+  margin: 20px 0 10px;
+  color: $footer-bg;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.file-markdown h3 {
+  margin: 18px 0 8px;
+  color: $footer-bg;
+  font-size: 1.0625rem;
+}
+
+.file-markdown h4,
+.file-markdown h5,
+.file-markdown h6 {
+  margin: 16px 0 8px;
+  color: $footer-bg;
+  font-size: 0.9375rem;
+}
+
+.file-markdown p {
+  margin: 0 0 12px;
+}
+
+.file-markdown ul,
+.file-markdown ol {
+  margin: 0 0 12px;
+  padding-left: 22px;
+}
+
+.file-markdown li {
+  margin: 2px 0;
+}
+
+.file-markdown a {
+  color: $link;
+}
+
+.file-markdown code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background-color: #eef2f6;
+  font-family: $mono-stack;
+  font-size: 0.875em;
+}
+
+.file-markdown pre {
+  margin: 0 0 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background-color: #eef2f6;
+  overflow-x: auto;
+}
+
+.file-markdown pre code {
+  padding: 0;
+  background: none;
+  font-size: 0.8125rem;
+}
+
+.file-markdown blockquote {
+  margin: 0 0 12px;
+  padding: 2px 14px;
+  border-left: 3px solid #d5dee6;
+  color: $muted;
+}
+
+/* a quote's last paragraph should not add a blank line inside the quote */
+.file-markdown blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.file-markdown hr {
+  margin: 18px 0;
+  border: 0;
+  border-top: 1px solid #e4e9ee;
+}
+
+.file-markdown table {
+  margin: 0 0 12px;
+  border-collapse: collapse;
+}
+
+.file-markdown th,
+.file-markdown td {
+  padding: 6px 10px;
+  border: 1px solid #e4e9ee;
+  text-align: left;
+}
+
+.file-markdown img {
+  max-width: 100%;
+  height: auto;
 }
 
 .options-body {
