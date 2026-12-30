@@ -8,11 +8,13 @@ import { searchFiles } from '../data/dropbox/search';
 import { fileToResume, loadLastSession, recordAppPutAway } from '../data/last-session';
 import { loadRecentFiles, recordOpenedFile, removeRecentFile } from '../data/recent-files';
 import { loadSearchHistory, recordSearch } from '../data/search-history';
+import { loadSettings } from '../data/settings';
 import { requestPersistentStorage } from '../data/storage';
 import { errorMessage } from '../utils/error';
 import { el } from '../utils/dom';
 import { hideFileList, showFileList } from './screens/file-list';
 import { hideFileView, showFileView } from './screens/file-view';
+import { hideOptions, showOptions } from './screens/options';
 import { hideSignedOut, showSignedOut } from './screens/signed-out';
 
 // Signed-in chrome (footer): the search bar and the tiny status line. The
@@ -22,6 +24,7 @@ const statusRow = el('#status-row');
 const status = el('#status');
 const connectButton = el('#connect');
 const disconnectButton = el('#disconnect');
+const optionsButton = el('#options');
 const searchBar = el('#search');
 const searchInput = el<HTMLInputElement>('#search-input');
 const searchClearButton = el<HTMLButtonElement>('#search-clear');
@@ -93,12 +96,24 @@ function focusSearch(): void {
   searchInput.focus({ preventScroll: true });
 }
 
+/**
+ * Options: the settings screen replaces the list and hides the footer, so its
+ * textarea is the only text field on screen (see the note in index.html). The
+ * close button calls `showFiles()`, which brings the footer back.
+ */
+function openOptions(): void {
+  viewingFile = undefined;
+  footer.classList.add('viewing-file');
+  showOptions({ onClose: () => showFiles() });
+}
+
 function showConnected(account: Account): void {
   hideSignedOut();
   status.textContent = `Connected as ${account.name.display_name}`;
   statusRow.classList.add('status-connected');
   connectButton.hidden = true;
   disconnectButton.hidden = false;
+  optionsButton.hidden = false;
   searchBar.hidden = false;
   landSignedIn();
 }
@@ -110,6 +125,7 @@ function showSplash(message: string): void {
   footer.classList.remove('viewing-file');
   hideFileView();
   hideFileList();
+  hideOptions();
   showSignedOut(message);
 }
 
@@ -139,6 +155,8 @@ disconnectButton.addEventListener('click', () => {
   showSplash('Not Connected.');
 });
 
+optionsButton.addEventListener('click', openOptions);
+
 // TODO(search-ui): a search that matches exactly one file could jump straight to showFile(file) instead of listing it.
 
 /**
@@ -157,7 +175,8 @@ async function runSearch(rawQuery: string): Promise<void> {
   }
   recordSearch(query);
   try {
-    const { files, raw } = await searchFiles(query);
+    // The extensions option decides which file types the search looks in.
+    const { files, raw } = await searchFiles(query, loadSettings().searchExtensions);
     console.log(`search "${query}": ${files.length} file(s)`, files);
     console.log(`search "${query}": Dropbox raw response`, raw);
     activeSearch = files;

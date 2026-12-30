@@ -22,8 +22,14 @@ describe('localstore: the single owner of the storage keys', () => {
   });
 
   it('has a distinct key for every logical name', () => {
-    expect(Object.keys(STORAGE_KEYS).sort()).toEqual(['dropboxTokens', 'lastSession', 'openedFiles', 'searchHistory']);
-    expect(new Set(Object.values(STORAGE_KEYS)).size).toBe(4);
+    expect(Object.keys(STORAGE_KEYS).sort()).toEqual([
+      'dropboxTokens',
+      'lastSession',
+      'openedFiles',
+      'searchHistory',
+      'settings',
+    ]);
+    expect(new Set(Object.values(STORAGE_KEYS)).size).toBe(5);
   });
 
   it('round-trips arrays and objects through JSON', () => {

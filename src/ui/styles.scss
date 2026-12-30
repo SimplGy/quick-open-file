@@ -113,6 +113,37 @@ body {
   color: $muted;
 }
 
+.options-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.options-label {
+  color: $footer-bg;
+  font-weight: 600;
+}
+
+.options-input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #e4e9ee;
+  border-radius: 12px;
+  background-color: #f7f9fb;
+  color: $footer-bg;
+  font-family: inherit;
+  font-size: 1.0625rem;
+  line-height: 1.3;
+  resize: vertical;
+}
+
+.options-hint {
+  margin: 0;
+  color: $muted;
+  font-size: $font-small;
+}
+
 /* The list screen's scroll container: one scroller for the search-results and
    recent-files sections it stacks. Generous vertical padding keeps the first
    and last row clear of the status bar and home-indicator blur on native
@@ -315,7 +346,7 @@ footer {
   opacity: 0.8;
 }
 
-.disconnect {
+.status-link {
   padding: 0;
   border: 0;
   background: none;
@@ -325,11 +356,11 @@ footer {
   cursor: pointer;
 }
 
-.disconnect::before {
+.status-link::before {
   content: '(';
 }
 
-.disconnect::after {
+.status-link::after {
   content: ')';
 }
 

@@ -5,7 +5,7 @@
  * the encoding stay private to this file, so renaming a key (or swapping the
  * backing store later) is a change here only. Callers address data by a short
  * logical name — `'searchHistory'`, `'openedFiles'`, `'dropboxTokens'`,
- * `'lastSession'` — and never touch `localStorage` themselves.
+ * `'lastSession'`, `'settings'` — and never touch `localStorage` themselves.
  */
 
 /** Logical name -> the actual localStorage key. */
@@ -14,6 +14,7 @@ export const STORAGE_KEYS = {
   openedFiles: 'fast-open:opened',
   dropboxTokens: 'fast-open:dropbox-tokens',
   lastSession: 'fast-open:last-session',
+  settings: 'fast-open:settings',
 } as const;
 
 export type StoreKey = keyof typeof STORAGE_KEYS;

@@ -19,6 +19,7 @@ const statusRow = el('#status-row');
 const status = el('#status');
 const connectButton = el<HTMLButtonElement>('#connect');
 const disconnectButton = el('#disconnect');
+const optionsButton = el('#options');
 const searchBar = el('#search');
 
 /** Show the splash with `message` ("Not connected.", an auth error, ...). */
@@ -29,6 +30,7 @@ export function showSignedOut(message: string): void {
   connectButton.hidden = false;
   connectButton.toggleAttribute('disabled', !appKey());
   disconnectButton.hidden = true;
+  optionsButton.hidden = true;
   searchBar.hidden = true;
   footer.classList.add('signed-out');
 }
