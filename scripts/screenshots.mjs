@@ -1,0 +1,367 @@
+#!/usr/bin/env node
+import { spawn } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const VIEWPORT = { width: 393, height: 852, deviceScaleFactor: 3 };
+const DEV_URL = process.env.SCREENSHOT_URL ?? 'http://localhost:5173/';
+const FALLBACK_DEV_URL = 'http://localhost:5178/';
+const OUT_ROOT = join(ROOT, 'screenshots');
+
+const NOW = Date.now();
+const HOUR_MS = 3_600_000;
+const day = (iso) => Date.parse(`${iso}T12:00:00Z`);
+
+const FILES = {
+  'id:thai': {
+    id: 'id:thai',
+    name: 'Recipe - Thai Green Curry.md',
+    path: '/_vault/2. Areas (topics)/Recipes (Food)/Recipe - Thai Green Curry.md',
+    modifiedAt: NOW - 2 * HOUR_MS,
+  },
+  'id:japanese': {
+    id: 'id:japanese',
+    name: 'Recipe - Japanese Style Curry.md',
+    path: '/_vault/2. Areas (topics)/Recipes (Food)/Recipe - Japanese Style Curry.md',
+    modifiedAt: day('2026-09-21'),
+  },
+  'id:meatloaf': {
+    id: 'id:meatloaf',
+    name: 'Recipe - Meatloaf.md',
+    path: '/_vault/2. Areas (topics)/Recipes (Food)/Recipe - Meatloaf.md',
+    modifiedAt: day('2026-11-26'),
+  },
+  'id:meatballs': {
+    id: 'id:meatballs',
+    name: 'Recipe - Meatballs.md',
+    path: '/_vault/2. Areas (topics)/Recipes (Food)/Recipe - Meatballs.md',
+    modifiedAt: day('2022-01-16'),
+  },
+  'id:shopping': {
+    id: 'id:shopping',
+    name: 'Shopping list.txt',
+    path: '/_vault/Notes/Shopping list.txt',
+    modifiedAt: day('2026-08-03'),
+  },
+};
+
+const CONTENT = {
+  'id:thai': [
+    '# Thai Green Curry',
+    '',
+    'A quick weeknight curry that comes together in one pan.',
+    '',
+    '## Ingredients',
+    '',
+    '- 2 tbsp green curry paste',
+    '- 1 can coconut milk',
+    '- 300 g chicken or tofu',
+    '- 1 handful basil',
+    '',
+    '## Steps',
+    '',
+    '1. Fry the paste until fragrant.',
+    '2. Add the coconut milk and simmer.',
+    '3. Stir in the protein and basil.',
+    '',
+    '> Ready in about 20 minutes.',
+    '',
+    'Adapted from [the original recipe](https://example.com/curry).',
+  ].join('\n'),
+  'id:japanese': ['# Japanese Style Curry', '', 'A boxed roux curry with carrots, potatoes and onions.'].join('\n'),
+  'id:meatloaf': ['# Meatloaf', '', 'Ground beef, onion, breadcrumbs and ketchup.'].join('\n'),
+  'id:meatballs': ['# Meatballs', '', 'Serve with the tomato sauce and pasta.'].join('\n'),
+  'id:shopping': ['Milk', 'Eggs', 'Coffee beans', 'Basil', 'Curry paste'].join('\n'),
+};
+
+const SEARCH = {
+  meat: ['id:meatloaf', 'id:meatballs'],
+};
+
+const RECENT = ['id:thai', 'id:japanese', 'id:meatloaf', 'id:shopping'];
+
+const FIXTURES = {
+  signedOut: { tokens: false, recent: [] },
+  appLoading: { account: 'hang', recent: RECENT },
+  fresh: { recent: [], searches: [] },
+  signedIn: { recent: RECENT },
+  brokenDownload: { recent: RECENT, fail: ['id:shopping'] },
+};
+
+const PAGE_DATA = {
+  files: FILES,
+  content: CONTENT,
+  search: SEARCH,
+  account: { name: { display_name: 'Eric' }, email: 'eric@example.com' },
+  fixtures: FIXTURES,
+};
+
+const PRELUDE = `
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const until = async (selector, timeout = 6000) => {
+  const started = Date.now();
+  while (Date.now() - started < timeout) {
+    if (document.querySelector(selector)) return;
+    await wait(20);
+  }
+  throw new Error('timed out waiting for ' + selector);
+};
+const untilText = async (text, timeout = 6000) => {
+  const started = Date.now();
+  while (Date.now() - started < timeout) {
+    if (document.body && document.body.textContent.includes(text)) return;
+    await wait(20);
+  }
+  throw new Error('timed out waiting for text: ' + text);
+};
+`;
+
+const searchSteps = (query, expectedText) => `
+await until('.file-list-screen');
+const input = document.querySelector('#search-input');
+input.value = ${JSON.stringify(query)};
+input.dispatchEvent(new Event('input', { bubbles: true }));
+input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+await untilText(${JSON.stringify(expectedText)});
+await wait(60);
+`;
+
+const openFileSteps = (rowLabel, expectedSelector) => `
+await until('.file-row');
+const row = [...document.querySelectorAll('.file-row')].find((candidate) => candidate.textContent.includes(${JSON.stringify(rowLabel)}));
+if (!row) throw new Error('no row matching ${rowLabel}');
+row.click();
+await until(${JSON.stringify(expectedSelector)});
+await wait(60);
+`;
+
+const SCREENS = [
+  { name: 'app-loading', fixture: 'appLoading', steps: 'await wait(120);' },
+  { name: 'signed-out', fixture: 'signedOut', steps: "await until('footer.signed-out');" },
+  { name: 'welcome', fixture: 'fresh', steps: "await until('.file-section-empty');" },
+  { name: 'recent', fixture: 'signedIn', steps: "await until('.file-row');" },
+  { name: 'search', fixture: 'signedIn', steps: searchSteps('meat', 'Search results') },
+  { name: 'search-empty', fixture: 'signedIn', steps: searchSteps('zzz', 'No results.') },
+  {
+    name: 'recent-edit',
+    fixture: 'signedIn',
+    steps:
+      "await until('.file-row'); document.querySelector('.file-section-action').click(); await until('.file-row-remove');",
+  },
+  { name: 'file-view', fixture: 'signedIn', steps: openFileSteps('Thai Green Curry', '.file-markdown') },
+  { name: 'file-view-text', fixture: 'signedIn', steps: openFileSteps('Shopping list', 'pre.file-text') },
+  { name: 'file-view-error', fixture: 'brokenDownload', steps: openFileSteps('Shopping list', '.file-notice') },
+  {
+    name: 'options',
+    fixture: 'signedIn',
+    steps:
+      "await until('.file-row'); document.querySelector('#options').click(); await until('.options-body');",
+  },
+];
+
+const PRESEED = `(() => {
+  const data = ${JSON.stringify(PAGE_DATA)};
+  const name = new URLSearchParams(location.search).get('shot') ?? 'signedOut';
+  const fixture = data.fixtures[name] ?? data.fixtures.signedOut;
+  const now = Date.now();
+  const save = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+  const recent = (fixture.recent ?? []).map((id) => ({ ...data.files[id], lastUpdatedAt: now }));
+  localStorage.removeItem('fast-open:dropbox-tokens');
+  localStorage.removeItem('fast-open:last-session');
+  localStorage.removeItem('fast-open:settings');
+  if (fixture.tokens !== false) {
+    save('fast-open:dropbox-tokens', {
+      accessToken: 'shot-access',
+      refreshToken: 'shot-refresh',
+      expiresAt: now + 3 * 3600_000,
+    });
+  }
+  save('fast-open:opened', recent);
+  save('fast-open:searches', fixture.searches ?? []);
+  const respondJson = (body, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+  const realFetch = window.fetch.bind(window);
+  window.fetch = async (input, init) => {
+    const url = typeof input === 'string' ? input : input.url;
+    const body = typeof init?.body === 'string' ? init.body : '';
+    if (url.includes('users/get_current_account')) {
+      if (fixture.account === 'hang') return new Promise(() => {});
+      return respondJson(data.account);
+    }
+    if (url.includes('files/search_v2')) {
+      const query = String(JSON.parse(body).query ?? '').trim().toLowerCase();
+      const matches = (data.search[query] ?? []).map((id) => {
+        const file = data.files[id];
+        return {
+          metadata: {
+            metadata: {
+              '.tag': 'file',
+              id: file.id,
+              name: file.name,
+              path_display: file.path,
+              client_modified: new Date(file.modifiedAt).toISOString(),
+            },
+          },
+        };
+      });
+      return respondJson({ matches, has_more: false });
+    }
+    if (url.includes('files/download')) {
+      const id = JSON.parse(init.headers['Dropbox-API-Arg']).path;
+      if ((fixture.fail ?? []).includes(id)) return new Response('server error', { status: 500 });
+      return new Response(data.content[id] ?? '', { status: 200 });
+    }
+    return realFetch(input, init);
+  };
+})();`;
+
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function localDate(date) {
+  const pad = (value) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+async function serverIsUp(url) {
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(800) });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function startDevServer() {
+  if (await serverIsUp(DEV_URL)) return { url: DEV_URL, child: undefined };
+  const child = spawn('npx', ['vite', '--port', '5178', '--strictPort', '--bypass-lock'], {
+    cwd: ROOT,
+    stdio: 'ignore',
+  });
+  for (let attempt = 0; attempt < 150; attempt++) {
+    if (await serverIsUp(FALLBACK_DEV_URL)) return { url: FALLBACK_DEV_URL, child };
+    await sleep(100);
+  }
+  child.kill();
+  throw new Error('dev server did not start');
+}
+
+async function launchChrome() {
+  const profile = mkdtempSync(join(tmpdir(), 'qof-shots-'));
+  const child = spawn(
+    CHROME,
+    ['--headless', '--disable-gpu', '--hide-scrollbars', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'],
+    { stdio: ['ignore', 'ignore', 'pipe'] },
+  );
+  const wsUrl = await new Promise((resolve, reject) => {
+    let buffer = '';
+    const timer = setTimeout(() => reject(new Error(`timeout waiting for DevTools\n${buffer}`)), 15000);
+    child.stderr.on('data', (chunk) => {
+      buffer += chunk;
+      const match = buffer.match(/DevTools listening on (ws:\/\/\S+)/);
+      if (match) {
+        clearTimeout(timer);
+        resolve(match[1]);
+      }
+    });
+    child.on('exit', (code) => reject(new Error(`chrome exited (${code})\n${buffer}`)));
+  });
+  const ws = new WebSocket(wsUrl);
+  await new Promise((resolve, reject) => {
+    ws.onopen = resolve;
+    ws.onerror = reject;
+  });
+  let nextId = 0;
+  const pending = new Map();
+  ws.onmessage = (event) => {
+    const message = JSON.parse(event.data);
+    const waiter = pending.get(message.id);
+    if (!waiter) return;
+    pending.delete(message.id);
+    if (message.error) waiter.reject(new Error(`${message.error.message} (${message.error.code})`));
+    else waiter.resolve(message.result);
+  };
+  const send = (method, params = {}, sessionId) =>
+    new Promise((resolve, reject) => {
+      const id = ++nextId;
+      pending.set(id, { resolve, reject });
+      ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
+    });
+  const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
+  const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
+  await send('Page.enable', {}, sessionId);
+  await send('Runtime.enable', {}, sessionId);
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: PRESEED }, sessionId);
+  await send('Emulation.setDeviceMetricsOverride', { ...VIEWPORT, mobile: true }, sessionId);
+  await send('Emulation.setTouchEmulationEnabled', { enabled: true }, sessionId);
+  return {
+    sessionId,
+    send,
+    async close() {
+      await send('Browser.close').catch(() => {});
+      ws.close();
+      child.kill();
+    },
+  };
+}
+
+async function evaluate(chrome, expression) {
+  const { exceptionDetails, result } = await chrome.send(
+    'Runtime.evaluate',
+    { expression, awaitPromise: true, returnByValue: true },
+    chrome.sessionId,
+  );
+  if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
+  return result.value;
+}
+
+async function waitForPage(chrome, url) {
+  const expectedSearch = new URL(url).search;
+  for (let attempt = 0; attempt < 500; attempt++) {
+    try {
+      const state = JSON.parse(
+        await evaluate(chrome, 'JSON.stringify({ ready: document.readyState, search: location.search })'),
+      );
+      if (state.ready === 'complete' && state.search === expectedSearch) return;
+    } catch {}
+    await sleep(20);
+  }
+  throw new Error(`page did not finish loading: ${url}`);
+}
+
+async function capture(chrome, baseUrl, screen, outDir) {
+  const url = `${baseUrl}?shot=${encodeURIComponent(screen.fixture)}`;
+  await chrome.send('Page.navigate', { url }, chrome.sessionId);
+  await waitForPage(chrome, url);
+  await evaluate(chrome, `(async () => { ${PRELUDE} ${screen.steps} })()`);
+  await sleep(40);
+  const { data } = await chrome.send('Page.captureScreenshot', { format: 'png' }, chrome.sessionId);
+  writeFileSync(join(outDir, `${screen.name}.png`), Buffer.from(data, 'base64'));
+}
+
+const started = Date.now();
+const outDir = join(OUT_ROOT, localDate(new Date()));
+rmSync(outDir, { recursive: true, force: true });
+mkdirSync(outDir, { recursive: true });
+const server = await startDevServer();
+const serverReady = Date.now() - started;
+const chrome = await launchChrome();
+const chromeReady = Date.now() - started;
+try {
+  for (const screen of SCREENS) {
+    const shotStarted = Date.now();
+    await capture(chrome, server.url, screen, outDir);
+    console.log(`${localDate(new Date())}/${screen.name}.png ${Date.now() - shotStarted} ms`);
+  }
+} finally {
+  await chrome.close();
+  server.child?.kill();
+}
+const total = Date.now() - started;
+console.log(`dev server ready ${serverReady} ms, chrome ready ${chromeReady} ms`);
+console.log(`${SCREENS.length} screenshots in ${outDir} — total ${total} ms`);
+
