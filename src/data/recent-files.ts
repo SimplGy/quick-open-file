@@ -21,7 +21,7 @@ import type { FileMetadata } from './types/file';
 export const MAX_RECENT_FILES = 30;
 
 /** Trimmed FileRef, or undefined when the entry is unusable (no id/name or no integer lastUpdatedAt). */
-function cleanFileMetadata(entry: unknown): FileMetadata | undefined {
+export function cleanFileMetadata(entry: unknown): FileMetadata | undefined {
   if (typeof entry !== 'object' || entry === null) return undefined;
   const { id, name, path, modifiedAt, lastUpdatedAt } = entry as Record<string, unknown>;
   const cleanId = typeof id === 'string' ? id.trim() : '';

@@ -12,6 +12,7 @@
 export const STORAGE_KEYS = {
   searchHistory: 'fast-open:searches',
   openedFiles: 'fast-open:opened',
+  loadedFiles: 'fast-open:loaded',
   dropboxTokens: 'fast-open:dropbox-tokens',
   lastSession: 'fast-open:last-session',
   settings: 'fast-open:settings',

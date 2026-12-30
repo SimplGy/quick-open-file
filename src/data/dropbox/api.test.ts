@@ -129,6 +129,25 @@ describe('downloadFile(): files/download by Dropbox id', () => {
     expect(calls[0].rawBody).toBeNull();
   });
 
+  it('caches the downloaded full file under fast-open:loaded', async () => {
+    seedTokens(freshTokens());
+    mockDropboxFetch(() => downloadResponse('line one\nline two'));
+
+    await downloadFile(fileId);
+
+    expect(getItem('loadedFiles')).toEqual({
+      [fileId]: { meta: { ...expectedFile, lastUpdatedAt: expect.any(Number) }, text: 'line one\nline two' },
+    });
+  });
+
+  it('does not cache a failed download', async () => {
+    seedTokens(freshTokens());
+    mockDropboxFetch(() => new Response('{"error_summary":"path/not_found/.."}', { status: 409 }));
+
+    await expect(downloadFile(fileId)).rejects.toThrow(/files\/download failed \(409\)/);
+    expect(getItem('loadedFiles')).toBeUndefined();
+  });
+
   it('refreshes and retries once on a 401 expired_access_token', async () => {
     seedTokens(freshTokens());
     const { calls } = mockDropboxFetch((url, _init, call) => {

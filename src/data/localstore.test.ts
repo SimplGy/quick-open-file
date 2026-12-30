@@ -10,12 +10,14 @@ describe('localstore: the single owner of the storage keys', () => {
   it('stores each logical name under its fast-open localStorage key', () => {
     setItem('searchHistory', ['todo']);
     setItem('openedFiles', [{ id: 'id:a', name: 'a.txt', lastUpdatedAt: 1 }]);
+    setItem('loadedFiles', { 'id:a': 'full text' });
     setItem('dropboxTokens', { accessToken: 'AT', refreshToken: 'RT', expiresAt: 1 });
 
     expect(localStorage.getItem('fast-open:searches')).toBe('["todo"]');
     expect(localStorage.getItem('fast-open:opened')).toBe(
       JSON.stringify([{ id: 'id:a', name: 'a.txt', lastUpdatedAt: 1 }]),
     );
+    expect(localStorage.getItem('fast-open:loaded')).toBe('{"id:a":"full text"}');
     expect(localStorage.getItem('fast-open:dropbox-tokens')).toBe(
       JSON.stringify({ accessToken: 'AT', refreshToken: 'RT', expiresAt: 1 }),
     );
@@ -25,11 +27,12 @@ describe('localstore: the single owner of the storage keys', () => {
     expect(Object.keys(STORAGE_KEYS).sort()).toEqual([
       'dropboxTokens',
       'lastSession',
+      'loadedFiles',
       'openedFiles',
       'searchHistory',
       'settings',
     ]);
-    expect(new Set(Object.values(STORAGE_KEYS)).size).toBe(5);
+    expect(new Set(Object.values(STORAGE_KEYS)).size).toBe(6);
   });
 
   it('round-trips arrays and objects through JSON', () => {

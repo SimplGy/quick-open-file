@@ -1,6 +1,7 @@
 import { getAccessToken } from './auth';
 import type { Account } from '../types/dropbox';
 import type { FullFile } from '../types/file';
+import { cacheLoadedFile } from '../loaded-files';
 import { fileMetadataFromHeader } from './file-metadata';
 
 const API_BASE_URL = 'https://api.dropboxapi.com/2';
@@ -72,5 +73,7 @@ export async function downloadFile(fileId: string): Promise<FullFile> {
   if (!meta) {
     throw new Error('Dropbox API files/download returned no usable file metadata');
   }
-  return { meta, text: body };
+  const file: FullFile = { meta, text: body };
+  cacheLoadedFile(file);
+  return file;
 }
