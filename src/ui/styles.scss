@@ -4,6 +4,14 @@ $footer-bg: #0f3554;
 $splash-bg: #ffe679;
 $muted: #6b7c8c;
 
+/* The canvas is the footer's dark blue: wherever the layout is shorter than the
+   visible area — e.g. the strip below the footer while the keyboard is up — the
+   blue continues instead of showing a white gap. The file view is a white
+   "page" on the body. */
+html {
+  background-color: $footer-bg;
+}
+
 body {
   display: flex;
   flex-direction: column;
@@ -11,6 +19,7 @@ body {
   height: 100dvh;
   margin: 0;
   overflow: hidden;
+  background-color: #fff;
   font-family: $font-stack;
 }
 
