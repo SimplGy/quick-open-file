@@ -54,7 +54,7 @@ function paint(file: FileMetadata | undefined, body: HTMLElement, onClose: () =>
   const heading = make('div', 'screen-heading');
   if (file) {
     heading.append(make('h1', 'screen-title', withoutExtension(file.name)));
-    if (file.modifiedAt !== undefined) {
+    if (file.modifiedAt != null) {
       const modified = relativeTime(file.modifiedAt) ?? formatDate(file.modifiedAt);
       heading.append(make('p', 'file-modified', `Modified: ${modified}`));
     }

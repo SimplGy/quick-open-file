@@ -23,7 +23,7 @@ export type StoreKey = keyof typeof STORAGE_KEYS;
 /** The parsed JSON stored for `key`, or `undefined` when nothing usable is stored. */
 export function getItem(key: StoreKey): unknown {
   const raw = localStorage.getItem(STORAGE_KEYS[key]);
-  if (raw === null) return undefined;
+  if (raw == null) return undefined;
   try {
     return JSON.parse(raw);
   } catch {

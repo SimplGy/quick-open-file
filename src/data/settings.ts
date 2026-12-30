@@ -28,7 +28,7 @@ export const DEFAULT_SETTINGS: Settings = {
 /** The stored settings, with the defaults filled in for anything missing or unusable. */
 export function loadSettings(): Settings {
   const stored = getItem('settings');
-  const record = typeof stored === 'object' && stored !== null ? (stored as Record<string, unknown>) : {};
+  const record = typeof stored === 'object' && stored != null ? (stored as Record<string, unknown>) : {};
   const extensions = Array.isArray(record.searchExtensions)
     ? record.searchExtensions.filter((entry): entry is string => typeof entry === 'string')
     : undefined;

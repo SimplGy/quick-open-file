@@ -15,7 +15,7 @@ function epochMs(value: unknown): number | undefined {
 }
 
 export function fileMetadataFrom(raw: unknown, checkedAt: number): FileMetadata | undefined {
-  if (typeof raw !== 'object' || raw === null) return undefined;
+  if (typeof raw !== 'object' || raw == null) return undefined;
   const metadata = raw as RawFileMetadata;
   const id = typeof metadata.id === 'string' ? metadata.id : '';
   const name = typeof metadata.name === 'string' ? metadata.name : '';
@@ -24,7 +24,7 @@ export function fileMetadataFrom(raw: unknown, checkedAt: number): FileMetadata 
   const path = typeof metadata.path_display === 'string' && metadata.path_display.trim() ? metadata.path_display : undefined;
   if (path) file.path = path;
   const modifiedAt = epochMs(metadata.client_modified);
-  if (modifiedAt !== undefined) file.modifiedAt = modifiedAt;
+  if (modifiedAt != null) file.modifiedAt = modifiedAt;
   return file;
 }
 

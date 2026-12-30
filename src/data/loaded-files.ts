@@ -5,7 +5,7 @@ import { cleanFileMetadata } from './recent-files';
 export const MAX_LOADED_FILES = 5;
 
 function cleanFullFile(entry: unknown): FullFile | undefined {
-  if (typeof entry !== 'object' || entry === null) return undefined;
+  if (typeof entry !== 'object' || entry == null) return undefined;
   const { meta, text } = entry as Record<string, unknown>;
   const cleanMeta = cleanFileMetadata(meta);
   if (!cleanMeta || typeof text !== 'string') return undefined;
@@ -14,7 +14,7 @@ function cleanFullFile(entry: unknown): FullFile | undefined {
 
 function cleanLoadedFiles(raw: unknown): Record<string, FullFile> {
   const files: Record<string, FullFile> = {};
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return files;
+  if (typeof raw !== 'object' || raw == null || Array.isArray(raw)) return files;
   for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
     const id = key.trim();
     const file = cleanFullFile(value);

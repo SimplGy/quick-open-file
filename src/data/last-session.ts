@@ -27,5 +27,5 @@ export function recordAppPutAway(now: number = Date.now()): void {
 
 export function needsUrlReset(now: number = Date.now()): boolean {
   const lastPutAwayAt = loadLastPutAwayAt();
-  return lastPutAwayAt !== undefined && now - lastPutAwayAt >= RESET_AFTER_MS;
+  return lastPutAwayAt != null && now - lastPutAwayAt >= RESET_AFTER_MS;
 }

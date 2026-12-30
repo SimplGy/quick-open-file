@@ -14,7 +14,7 @@ function post(route: string, args: unknown, token: string): Promise<Response> {
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
     },
-    body: args === undefined ? 'null' : JSON.stringify(args),
+    body: args == null ? 'null' : JSON.stringify(args),
   });
 }
 

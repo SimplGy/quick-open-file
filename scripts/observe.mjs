@@ -60,7 +60,7 @@ async function attach(target) {
 
   ws.onmessage = (event) => {
     const msg = JSON.parse(event.data);
-    if (msg.id !== undefined) {
+    if (msg.id != null) {
       const waiter = pending.get(msg.id);
       if (waiter) {
         pending.delete(msg.id);

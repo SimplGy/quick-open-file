@@ -39,7 +39,7 @@ export function showHome(query: string) {
       showHome(currentAppUrl().query);
     },
   });
-  if (query && cachedResults(query) === undefined) {
+  if (query && cachedResults(query) == null) {
     void loadSearch(query).then(() => {
       const now = currentAppUrl();
       if (now.route.name === 'home' && now.query === query) showHome(query);
@@ -149,7 +149,7 @@ function rows(
     );
     // The file view header carries the full `Modified:` stamp; the list only
     // flags files touched in the last 7 days, so old ones stay clean.
-    if (file.modifiedAt !== undefined) {
+    if (file.modifiedAt != null) {
       const modified = relativeTime(file.modifiedAt);
       if (modified) row.append(make('span', 'file-row-modified', `Modified: ${modified}`));
     }

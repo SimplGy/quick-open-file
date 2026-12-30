@@ -65,7 +65,7 @@ function saveTokens(tokens: TokenSet): void {
 }
 
 export function isConnected(): boolean {
-  return loadTokens() !== undefined;
+  return loadTokens() != null;
 }
 
 export function disconnect(): void {

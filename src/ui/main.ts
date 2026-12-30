@@ -27,7 +27,7 @@ function closeView() {
 function applyUrl() {
   if (!signedIn) return;
   const { route, query } = currentAppUrl();
-  if (routeFromHash(location.hash) === undefined) {
+  if (routeFromHash(location.hash) == null) {
     navigate({ route: { name: 'home' }, query }, { replace: true });
     return;
   }
