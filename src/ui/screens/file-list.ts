@@ -1,25 +1,9 @@
 /**
- * Screen 3 — file list.
+ * File list screen
  *
  * The signed-in home screen stacks up to two sections in one scroll area:
- *  - "🔍 Search results" — while a search is active (`search` is non-null). No
- *    matches shows `No results.`.
- *  - "🕘 Recent files" — the recently opened files, newest first
- *    (`src/data/recent-files.ts`). Left out when there are none. While a search
- *    is active the recents stay on screen, minus any file that is already in
- *    the results (each file is listed once, under the results), so a search
- *    never duplicates a row.
- * A brand-new account (nothing opened, nothing searched) gets a short intro
- * instead of an empty screen. The recent-files header carries an Edit link
- * (no search active) that turns the rows into remove buttons, so a file the
- * user does not want listed can be dropped from the recents.
- *
- * Each row shows the file name without its extension, the full path (file
- * name + extension included) in tiny text below it, and — for a file modified
- * in the last 7 days — a `Modified: <time>` line ("3 hours, 12 minutes ago");
- * older files carry their stamp only in the file view header (screen 2), which
- * the tap opens. The search bar stays pinned in the footer, so the query can be
- * edited without leaving the screen.
+ *  - "🔍 Search results"
+ *  - "🕘 Recent files"
  */
 import type { FileMetadata } from '../../data/types/file';
 import type { FileListOptions } from '../../data/types/file-list';
