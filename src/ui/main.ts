@@ -5,7 +5,7 @@ import { downloadFile } from '../data/dropbox/api';
 import { disconnect } from '../data/dropbox/auth';
 import { resolveConnection } from '../data/dropbox/connection';
 import { searchFiles } from '../data/dropbox/search';
-import { loadLastOpenedAt, recordAppOpened, shouldResumeLastFile } from '../data/last-opened';
+import { fileToResume, loadLastSession, recordAppPutAway } from '../data/last-session';
 import { loadRecentFiles, recordOpenedFile } from '../data/recent-files';
 import { recordSearch } from '../data/search-history';
 import { requestPersistentStorage } from '../data/storage';
@@ -28,9 +28,13 @@ const searchInput = el<HTMLInputElement>('#search-input');
 /** Results of the search the user last submitted; `null` when no search is active. */
 let activeSearch: FileRef[] | null = null;
 
+/** The file on screen right now, if any: what comes back when the app is reopened within the hour. */
+let viewingFile: FileRef | undefined;
+
 /** Open a file: fetch its contents from Dropbox by id, then show them in the file view. */
 async function showFile(file: FileRef): Promise<void> {
   const onClose = () => showFiles();
+  viewingFile = file;
   // Full-screen file view: the footer (search bar + status line) is hidden until the file is closed.
   footer.classList.add('viewing-file');
   showFileView({ file, notice: 'Loading…', onClose });
@@ -44,6 +48,7 @@ async function showFile(file: FileRef): Promise<void> {
 
 /** Signed-in home: the file list — search results (while searching) over recent files. */
 function showFiles(): void {
+  viewingFile = undefined;
   footer.classList.remove('viewing-file');
   showFileList({
     search: activeSearch,
@@ -57,15 +62,22 @@ function showFiles(): void {
 
 /**
  * Where the signed-in app lands on open (startup and every return to the app):
- * after an hour or more away it starts fresh on the file list with the search
- * box focused and ready to type. The timestamp is refreshed on every open so
- * the next one can tell how long it has been.
+ * less than an hour after the app was put away with a file on screen, that file
+ * is open again. An hour or more away, or with no file open when the app was
+ * put away, it starts fresh on the file list with the search box focused and
+ * ready to type. The gap is measured from when the app was last put away (see
+ * the visibility handlers below), so re-landing inside one open — e.g. a
+ * `visible` event right after startup — makes the same decision.
  */
 function landSignedIn(): void {
-  const lastOpenedAt = loadLastOpenedAt();
-  recordAppOpened();
+  const openFileId = fileToResume(loadLastSession());
+  const file = openFileId ? loadRecentFiles().find((candidate) => candidate.id === openFileId) : undefined;
+  if (file) {
+    void showFile(file);
+    return;
+  }
   showFiles();
-  if (!shouldResumeLastFile(lastOpenedAt)) focusSearch();
+  focusSearch();
 }
 
 /** Put the cursor in the search box, ready to type (without scrolling the page). */
@@ -86,6 +98,7 @@ function showConnected(account: Account): void {
 /** Back to the splash, clearing whatever signed-in screen was showing. */
 function showSplash(message: string): void {
   activeSearch = null;
+  viewingFile = undefined;
   footer.classList.remove('viewing-file');
   hideFileView();
   hideFileList();
@@ -167,6 +180,15 @@ document.addEventListener('visibilitychange', () => {
     void render();
   }
 });
+
+// Putting the app away ends the session: stamp the time and the file that was on
+// screen, so the next open can bring that file back within the hour. Stamping
+// the put-away (rather than every open) means a stray `visible` event at
+// startup cannot look like a fresh, short gap.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') recordAppPutAway(viewingFile?.id);
+});
+window.addEventListener('pagehide', () => recordAppPutAway(viewingFile?.id));
 
 void requestPersistentStorage();
 void render();
