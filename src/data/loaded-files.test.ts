@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { stubStorage } from '../../tests/mocks/globals';
 import { STORAGE_KEYS, getItem } from './localstore';
 import type { FileMetadata, FullFile } from './types/file';
-import { MAX_LOADED_FILES, cacheLoadedFile, cachedFile, loadLoadedFiles, pushLoadedFile } from './loaded-files';
+import { MAX_LOADED_FILES, cacheLoadedFile, cachedFile, loadLoadedFiles, pushLoadedFile, sameFileContents } from './loaded-files';
 
 const stored = () => getItem('loadedFiles');
 const meta = (name: string, lastUpdatedAt = 1_700_000_000_000): FileMetadata => ({
@@ -178,5 +178,26 @@ describe('cacheLoadedFile(): writing the cache', () => {
     expect(cacheLoadedFile({ meta: { ...meta('a'), id: ' ' }, text: 'x' })).toEqual({});
     expect(cacheLoadedFile({ meta: meta('a'), text: null } as unknown as FullFile)).toEqual({});
     expect(localStorage.length).toBe(0);
+  });
+});
+
+describe('sameFileContents(): a cached file against a freshly downloaded one', () => {
+  it('is true for matching copies, even when only lastUpdatedAt differs', () => {
+    expect(sameFileContents(file('a', 'alpha'), file('a', 'alpha'))).toBe(true);
+    const cached: FullFile = { meta: meta('a', 1_700_000_000_000), text: 'a text' };
+    const fresh: FullFile = { meta: meta('a', 1_700_000_999_000), text: 'a text' };
+    expect(sameFileContents(cached, fresh)).toBe(true);
+  });
+
+  it('is false when the text differs', () => {
+    expect(sameFileContents(file('a', 'alpha'), file('a', 'alpha '))).toBe(false);
+    expect(sameFileContents(file('a', ''), file('a', 'x'))).toBe(false);
+  });
+
+  it('is false when any metadata field differs', () => {
+    expect(sameFileContents(file('a'), file('b'))).toBe(false);
+    expect(sameFileContents(file('a'), { meta: { ...meta('a'), name: 'other.txt' }, text: 'a text' })).toBe(false);
+    expect(sameFileContents(file('a'), { meta: { ...meta('a'), path: '/notes/a.txt' }, text: 'a text' })).toBe(false);
+    expect(sameFileContents(file('a'), { meta: { ...meta('a'), modifiedAt: 1 }, text: 'a text' })).toBe(false);
   });
 });

@@ -39,7 +39,7 @@ Shown whenever there is no Dropbox session: signed out, app key missing, or an a
 
 Shown once you have picked a file to view.
 
-- **Main area:** a full-screen reading view — the footer is hidden while a file is open and comes back when it is closed. A sticky header holds the file name (without extension) and a close button; the file's text scrolls underneath. Opening a row downloads the file from Dropbox by its id, so renames and moves on Dropbox's side don't matter, and starts with a `Loading…` notice; a failed download shows `Could not load the file: …` instead. Closing returns to the file list with the search still active. With no file open the screen shows the `No file open.` empty state.
+- **Main area:** a full-screen reading view — the footer is hidden while a file is open and comes back when it is closed. A sticky header holds the file name (without extension) and a close button; the file's text scrolls underneath. Opening a row shows a cached copy of the file straight away when there is one, and in any case downloads it from Dropbox by its id — so renames and moves on Dropbox's side don't matter — updating the view only if something changed; with no cached copy it starts with a `Loading…` notice, and a failed download shows `Could not load the file: …` unless a cached copy is already on screen. Closing returns to the file list with the search still active. With no file open the screen shows the `No file open.` empty state.
 - **Persistent bottom stack** (visible on the list screen only — it sits below the scrolling screens area rather than floating over it):
   1. **Search bar** — one big input with no suggestions and no corrections: the query can be anything the user types. Submitting records the query in the recent searches, asks Dropbox for **filename matches only**, and shows them in the file list's "🔍 Search results" section. An empty search box means no search, so emptying it any way (submitting empty, the clear button, deleting the text) clears the active search.
   2. **Status line** — one tiny muted line, left-aligned: `Connected as <Name> (Disconnect)`, with `Disconnect` styled as an underlined link.
@@ -275,7 +275,7 @@ The app keeps a simple, flat key-value model. Local, on your device only:
 - **Recent files:** the most recently opened files, newest first, capped. A file is identified by its Dropbox id, so reopening a file moves it to the front instead of duplicating it, and a rename or move refreshes its single entry.
 - **Recent searches:** the last few executed queries, newest first; repeating a query moves it to the front instead of duplicating it.
 - **Small app state:** the last-session stamp and the user's settings.
-- **Loaded files cache:** the full files (metadata + text) most recently loaded
+- **Loaded files cache:** the full files (metadata + text) most recently loaded, keyed by file id and capped at five. The file view shows a cached copy immediately and refreshes it from Dropbox in the background, repainting only if something changed.
 
 Even when a value holds structured JSON, the storage layer stays uniform: key in, value out, with explicit pruning when lists exceed their cap. `src/data/localstore.ts` owns every key and the JSON encoding, so the data modules go through it and never touch `localStorage` directly — renaming a key is a one-file change.
 

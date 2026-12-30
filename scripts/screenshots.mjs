@@ -173,6 +173,7 @@ const PRESEED = `(() => {
   localStorage.removeItem('fast-open:dropbox-tokens');
   localStorage.removeItem('fast-open:last-session');
   localStorage.removeItem('fast-open:settings');
+  localStorage.removeItem('fast-open:loaded');
   if (fixture.tokens !== false) {
     save('fast-open:dropbox-tokens', {
       accessToken: 'shot-access',

@@ -10,6 +10,7 @@
  */
 import type { FileMetadata, FullFile } from '../../data/types/file';
 import { downloadFile } from '../../data/dropbox/api';
+import { cachedFile, sameFileContents } from '../../data/loaded-files';
 import { loadRecentFiles, recordOpenedFile } from '../../data/recent-files';
 import { el, make } from '../../utils/dom';
 import { errorMessage } from '../../utils/error';
@@ -71,15 +72,18 @@ function paint(file: FileMetadata | undefined, body: HTMLElement, onClose: () =>
 export async function openFile(fileId: string, onClose: () => void): Promise<void> {
   if (openedId === fileId) return;
   openedId = fileId;
-  const known = loadRecentFiles().find((candidate) => candidate.id === fileId);
-  paint(known, make('p', 'file-notice', 'Loading…'), onClose);
+  const cached = cachedFile(fileId);
+  const known = cached ? undefined : loadRecentFiles().find((candidate) => candidate.id === fileId);
+  if (cached) showFileView(cached, onClose);
+  else paint(known, make('p', 'file-notice', 'Loading…'), onClose);
   try {
     const fullFile = await downloadFile(fileId);
     recordOpenedFile(fullFile.meta);
     if (openedId !== fileId) return;
+    if (cached && sameFileContents(cached, fullFile)) return;
     showFileView(fullFile, onClose);
   } catch (error) {
-    if (openedId !== fileId) return;
+    if (openedId !== fileId || cached) return;
     paint(known, make('p', 'file-notice', `Could not load the file: ${errorMessage(error)}`), onClose);
   }
 }

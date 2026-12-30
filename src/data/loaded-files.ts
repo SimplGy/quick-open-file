@@ -46,6 +46,16 @@ export function cachedFile(fileId: string): FullFile | undefined {
   return loadLoadedFiles()[fileId];
 }
 
+export function sameFileContents(a: FullFile, b: FullFile): boolean {
+  return (
+    a.meta.id === b.meta.id &&
+    a.meta.name === b.meta.name &&
+    a.meta.path === b.meta.path &&
+    a.meta.modifiedAt === b.meta.modifiedAt &&
+    a.text === b.text
+  );
+}
+
 export function cacheLoadedFile(file: FullFile): Record<string, FullFile> {
   if (!cleanFullFile(file)) return loadLoadedFiles();
   const files = pushLoadedFile(loadLoadedFiles(), file);
