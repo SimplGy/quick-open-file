@@ -14,6 +14,8 @@ import { currentAppUrl, navigate, onAppUrlChange } from './router';
 
 let signedIn = false;
 
+const SCREEN_CLASS = { home: 'file-list', options: 'options', file: 'file-view' } as const;
+
 function closeView() {
   if (history.state?.appNav) {
     history.back();
@@ -30,6 +32,7 @@ function applyUrl() {
     return;
   }
   setViewingFile(route.name !== 'home');
+  document.body.className = SCREEN_CLASS[route.name];
   if (route.name === 'file') {
     void openFile(route.fileId, closeView);
     return;
@@ -57,6 +60,7 @@ function showConnected(account: Account) {
 /** Back to the splash, clearing whatever signed-in screen was showing. */
 function showSplash(message: string) {
   signedIn = false;
+  document.body.className = '';
   setViewingFile(false);
   hideFileView();
   hideFileList();

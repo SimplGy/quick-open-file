@@ -23,15 +23,15 @@ const root = el('#screen');
 
 /** Show the options screen. */
 export function showOptions({ onClose }: OptionsScreenOptions): void {
-  const closeButton = make('button', 'file-close', '×');
+  const closeButton = make('button', 'screen-close', '×');
   closeButton.type = 'button';
   closeButton.setAttribute('aria-label', 'Close options');
   closeButton.addEventListener('click', onClose);
 
-  const heading = make('div', 'file-heading');
-  heading.append(make('h1', 'file-title', 'Options'));
+  const heading = make('div', 'screen-heading');
+  heading.append(make('h1', 'screen-title', 'Options'));
 
-  const header = make('header', 'file-header');
+  const header = make('header', 'screen-header');
   header.append(heading, closeButton);
 
   const label = make('label', 'options-label', 'Search file extensions');
@@ -53,7 +53,7 @@ export function showOptions({ onClose }: OptionsScreenOptions): void {
   const body = make('div', 'options-body');
   body.append(label, field, hint);
 
-  const article = make('article', 'file-view');
+  const article = make('article', 'screen-view');
   article.append(header, body);
   root.replaceChildren(article);
 }

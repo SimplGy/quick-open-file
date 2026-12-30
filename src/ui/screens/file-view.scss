@@ -1,61 +1,13 @@
 @use '../vars' as *;
 
-.file-view {
-  box-sizing: border-box;
-  flex: 1;
-  min-height: 0;
-  /* no top padding: the sticky header must pin flush with the scrollport top */
-  padding: 0 16px 16px;
-  overflow-y: auto;
-}
-
-.file-header {
-  position: sticky;
-  top: 0;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0 -16px 12px;
-  padding: 12px 16px;
-  border-bottom: 1px solid #e4e9ee;
-  background-color: #fff;
-}
-
-.file-heading {
-  flex: 1;
-  min-width: 0;
-}
-
-.file-title {
-  margin: 0;
-  color: $footer-bg;
-  font-size: 1.0625rem;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
 /* The file's `Modified:` stamp, under its name in the header. */
-.file-modified {
+.file-view .file-modified {
   margin: 2px 0 0;
   color: $muted;
   font-size: $font-small;
 }
 
-.file-close {
-  flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: 0;
-  border-radius: 10px;
-  background: none;
-  color: $muted;
-  font-size: 1.75rem;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.file-text {
+.file-view .file-text {
   margin: 0;
   font-family: $mono-stack;
   font-size: 0.9375rem;
@@ -64,7 +16,7 @@
   overflow-wrap: anywhere;
 }
 
-.file-notice {
+.file-view .file-notice {
   margin: 0;
   color: $muted;
 }

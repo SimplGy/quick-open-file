@@ -137,7 +137,7 @@ function rows(
   onPick: (file: FileMetadata) => void,
   onRemove?: (file: FileMetadata) => void,
 ): HTMLOListElement {
-  const list = make('ol', 'file-list');
+  const list = make('ol', 'list');
   for (const file of files) {
     const item = document.createElement('li');
     const row = make('button', 'file-row');

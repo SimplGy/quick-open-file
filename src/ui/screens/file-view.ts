@@ -43,7 +43,7 @@ function fileBody(file: FileMetadata, text: string): HTMLElement {
 }
 
 function paint(file: FileMetadata | undefined, body: HTMLElement, onClose: () => void): void {
-  const closeButton = make('button', 'file-close', '×');
+  const closeButton = make('button', 'screen-close', '×');
   closeButton.type = 'button';
   closeButton.setAttribute('aria-label', 'Close');
   closeButton.addEventListener('click', onClose);
@@ -51,19 +51,19 @@ function paint(file: FileMetadata | undefined, body: HTMLElement, onClose: () =>
   // The header carries the file's full `Modified:` stamp — relative within the
   // last 7 days, a date beyond that — so the list can stay clean and only flag
   // recent activity.
-  const heading = make('div', 'file-heading');
+  const heading = make('div', 'screen-heading');
   if (file) {
-    heading.append(make('h1', 'file-title', withoutExtension(file.name)));
+    heading.append(make('h1', 'screen-title', withoutExtension(file.name)));
     if (file.modifiedAt !== undefined) {
       const modified = relativeTime(file.modifiedAt) ?? formatDate(file.modifiedAt);
       heading.append(make('p', 'file-modified', `Modified: ${modified}`));
     }
   }
 
-  const header = make('header', 'file-header');
+  const header = make('header', 'screen-header');
   header.append(heading, closeButton);
 
-  const article = make('article', 'file-view');
+  const article = make('article', 'screen-view');
   article.append(header, body);
   root.replaceChildren(article);
 }
