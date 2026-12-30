@@ -8,8 +8,11 @@
  * The persistent search bar and the tiny status line stay in the footer
  * (signed-in chrome, main.ts).
  */
-import type { FileMetadata } from '../../data/types/file';
+import type { FileMetadata, FullFile } from '../../data/types/file';
+import { downloadFile } from '../../data/dropbox/api';
+import { loadRecentFiles, recordOpenedFile } from '../../data/recent-files';
 import { el, make } from '../../utils/dom';
+import { errorMessage } from '../../utils/error';
 import { extensionOf, formatDate, withoutExtension } from '../../utils/format';
 import { renderMarkdown } from '../../utils/markdown';
 import { relativeTime } from '../../utils/time';
@@ -17,48 +20,11 @@ import { relativeTime } from '../../utils/time';
 /** The <main> every signed-in screen renders into (index.html). */
 const root = el('#screen');
 
-export interface OpenFile {
-  /** The file that was opened (Dropbox id, pretty name, optional display path). */
-  file?: FileMetadata;
-  /** The file's text, once loaded from Dropbox. */
-  text?: string;
-  /** A one-line notice shown instead of the body (e.g. "Loading…" or a load error). */
-  notice?: string;
-  /** Called when the header's close button is tapped (back to the file list). */
-  onClose: () => void;
-}
+let openedId: string | undefined;
 
 /** Show a file (header + its text, or a notice while loading / on error), or the empty state when nothing is open. */
-export function showFileView(open?: OpenFile): void {
-  if (!open) {
-    root.replaceChildren(make('p', 'screen-empty', 'No file open.'));
-    return;
-  }
-  const closeButton = make('button', 'file-close', '×');
-  closeButton.type = 'button';
-  closeButton.setAttribute('aria-label', 'Close');
-  closeButton.addEventListener('click', open.onClose);
-
-  // The header carries the file's full `Modified:` stamp — relative within the
-  // last 7 days, a date beyond that — so the list can stay clean and only flag
-  // recent activity.
-  const heading = make('div', 'file-heading');
-  if (open.file) {
-    heading.append(make('h1', 'file-title', withoutExtension(open.file.name)));
-    if (open.file.modifiedAt !== undefined) {
-      const modified = relativeTime(open.file.modifiedAt) ?? formatDate(open.file.modifiedAt);
-      heading.append(make('p', 'file-modified', `Modified: ${modified}`));
-    }
-  }
-
-  const header = make('header', 'file-header');
-  header.append(heading, closeButton);
-
-  const article = make('article', 'file-view');
-  article.append(header);
-  if (open.notice !== undefined) article.append(make('p', 'file-notice', open.notice));
-  else if (open.file) article.append(fileBody(open.file, open.text ?? ''));
-  root.replaceChildren(article);
+export function showFileView(fullFile: FullFile, onClose: () => void): void {
+  paint(fullFile.meta, fileBody(fullFile.meta, fullFile.text), onClose);
 }
 
 /**
@@ -76,8 +42,50 @@ function fileBody(file: FileMetadata, text: string): HTMLElement {
   return make('pre', 'file-text', text);
 }
 
-/** Clear <main>. */
-export function hideFileView(): void {
-  root.replaceChildren();
+function paint(file: FileMetadata | undefined, body: HTMLElement, onClose: () => void): void {
+  const closeButton = make('button', 'file-close', '×');
+  closeButton.type = 'button';
+  closeButton.setAttribute('aria-label', 'Close');
+  closeButton.addEventListener('click', onClose);
+
+  // The header carries the file's full `Modified:` stamp — relative within the
+  // last 7 days, a date beyond that — so the list can stay clean and only flag
+  // recent activity.
+  const heading = make('div', 'file-heading');
+  if (file) {
+    heading.append(make('h1', 'file-title', withoutExtension(file.name)));
+    if (file.modifiedAt !== undefined) {
+      const modified = relativeTime(file.modifiedAt) ?? formatDate(file.modifiedAt);
+      heading.append(make('p', 'file-modified', `Modified: ${modified}`));
+    }
+  }
+
+  const header = make('header', 'file-header');
+  header.append(heading, closeButton);
+
+  const article = make('article', 'file-view');
+  article.append(header, body);
+  root.replaceChildren(article);
 }
 
+export async function openFile(fileId: string, onClose: () => void): Promise<void> {
+  if (openedId === fileId) return;
+  openedId = fileId;
+  const known = loadRecentFiles().find((candidate) => candidate.id === fileId);
+  paint(known, make('p', 'file-notice', 'Loading…'), onClose);
+  try {
+    const fullFile = await downloadFile(fileId);
+    recordOpenedFile(fullFile.meta);
+    if (openedId !== fileId) return;
+    showFileView(fullFile, onClose);
+  } catch (error) {
+    if (openedId !== fileId) return;
+    paint(known, make('p', 'file-notice', `Could not load the file: ${errorMessage(error)}`), onClose);
+  }
+}
+
+/** Clear <main>. */
+export function hideFileView(): void {
+  openedId = undefined;
+  root.replaceChildren();
+}

@@ -9,6 +9,7 @@
  * footer (search bar included) is hidden while it is up — so the close button
  * is the way back.
  */
+import type { OptionsScreenOptions } from '../../data/types/options';
 import {
   formatSearchExtensions,
   loadSettings,
@@ -19,11 +20,6 @@ import { el, make } from '../../utils/dom';
 
 /** The <main> every signed-in screen renders into (index.html). */
 const root = el('#screen');
-
-export interface OptionsScreenOptions {
-  /** Called when the header's close button is tapped (back to the file list). */
-  onClose: () => void;
-}
 
 /** Show the options screen. */
 export function showOptions({ onClose }: OptionsScreenOptions): void {

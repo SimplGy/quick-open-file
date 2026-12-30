@@ -7,9 +7,14 @@
  */
 import type { FileMetadata } from '../../data/types/file';
 import type { FileListOptions } from '../../data/types/file-list';
+import { loadRecentFiles, removeRecentFile } from '../../data/recent-files';
+import { cachedResults, loadSearch } from '../../data/search-cache';
+import { loadSearchHistory } from '../../data/search-history';
 import { el, make } from '../../utils/dom';
 import { withoutExtension } from '../../utils/format';
 import { relativeTime } from '../../utils/time';
+import { syncSearchBox } from '../bottom-bar';
+import { currentAppUrl, navigate } from '../router';
 
 /** The <main> every signed-in screen renders into (index.html). */
 const root = el('#screen');
@@ -19,6 +24,28 @@ let current: FileListOptions | undefined;
 
 /** Whether the recent-files list is in edit mode (remove buttons showing). */
 let editingRecent = false;
+
+export function showHome(query: string) {
+  syncSearchBox(query);
+  const recent = loadRecentFiles();
+  showFileList({
+    search: query ? (cachedResults(query) ?? null) : null,
+    recent,
+    // A new account has nothing opened and nothing searched: greet it instead of showing nothing.
+    intro: !query && recent.length === 0 && loadSearchHistory().length === 0,
+    onPick: (file) => navigate({ route: { name: 'file', fileId: file.id }, query: currentAppUrl().query }),
+    onRemove: (file) => {
+      removeRecentFile(file.id);
+      showHome(currentAppUrl().query);
+    },
+  });
+  if (query && cachedResults(query) === undefined) {
+    void loadSearch(query).then(() => {
+      const now = currentAppUrl();
+      if (now.route.name === 'home' && now.query === query) showHome(query);
+    });
+  }
+}
 
 /** Show the file list: the search results (while searching) over the recent files. */
 export function showFileList(options: FileListOptions): void {
