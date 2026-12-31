@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { stubStorage } from '../../tests/mocks/globals';
-import { STORAGE_KEYS, getItem, removeItem, setItem } from './localstore';
+import { STORAGE_KEYS, clearAll, clearAllExcept, getItem, removeItem, setItem } from './localstore';
 
 beforeEach(() => {
   stubStorage();
@@ -74,5 +74,35 @@ describe('localstore: the single owner of the storage keys', () => {
   it('removeItem on an unset key is a no-op', () => {
     expect(() => removeItem('dropboxTokens')).not.toThrow();
     expect(localStorage.length).toBe(0);
+  });
+
+  it('clearAllExcept keeps the listed keys and deletes every other stored value', () => {
+    setItem('searchHistory', ['todo']);
+    setItem('openedFiles', [{ id: 'id:a', name: 'a.txt', lastUpdatedAt: 1 }]);
+    setItem('loadedFiles', { 'id:a': { meta: { id: 'id:a', name: 'a.txt', lastUpdatedAt: 1 }, text: 'x' } });
+    setItem('dropboxTokens', { accessToken: 'AT' });
+    setItem('lastSession', 1);
+    setItem('settings', { searchExtensions: ['md'] });
+
+    clearAllExcept(['dropboxTokens']);
+
+    expect(getItem('dropboxTokens')).toEqual({ accessToken: 'AT' });
+    expect(getItem('searchHistory')).toBeUndefined();
+    expect(getItem('openedFiles')).toBeUndefined();
+    expect(getItem('loadedFiles')).toBeUndefined();
+    expect(getItem('lastSession')).toBeUndefined();
+    expect(getItem('settings')).toBeUndefined();
+    expect(localStorage.length).toBe(1);
+  });
+
+  it('clearAll wipes everything in localStorage, including keys it does not know', () => {
+    setItem('dropboxTokens', { accessToken: 'AT' });
+    setItem('searchHistory', ['todo']);
+    localStorage.setItem('some other key', 'x');
+
+    clearAll();
+
+    expect(localStorage.length).toBe(0);
+    expect(getItem('dropboxTokens')).toBeUndefined();
   });
 });

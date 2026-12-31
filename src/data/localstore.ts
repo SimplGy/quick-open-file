@@ -40,3 +40,13 @@ export function setItem(key: StoreKey, value: unknown): void {
 export function removeItem(key: StoreKey): void {
   localStorage.removeItem(STORAGE_KEYS[key]);
 }
+
+export function clearAllExcept(keep: readonly StoreKey[]): void {
+  for (const key of Object.keys(STORAGE_KEYS) as StoreKey[]) {
+    if (!keep.includes(key)) removeItem(key);
+  }
+}
+
+export function clearAll(): void {
+  localStorage.clear();
+}

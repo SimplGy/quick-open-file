@@ -159,7 +159,7 @@ const SCREENS = [
     name: 'options',
     fixture: 'signedIn',
     steps:
-      "await until('.file-row'); document.querySelector('#options').click(); await until('.options-body');",
+      "await until('.file-row'); document.querySelector('#options').click(); await until('.body');",
   },
 ];
 

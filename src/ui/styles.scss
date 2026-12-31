@@ -89,6 +89,16 @@ body {
   cursor: pointer;
 }
 
+.text-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: $link;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 footer {
   flex-shrink: 0;
   display: grid;

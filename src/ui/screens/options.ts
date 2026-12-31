@@ -10,6 +10,7 @@
  * is the way back.
  */
 import type { OptionsScreenOptions } from '../../data/types/options';
+import { clearAll, clearAllExcept } from '../../data/localstore';
 import {
   formatSearchExtensions,
   loadSettings,
@@ -34,10 +35,10 @@ export function showOptions({ onClose }: OptionsScreenOptions): void {
   const header = make('header', 'screen-header');
   header.append(heading, closeButton);
 
-  const label = make('label', 'options-label', 'Search file extensions');
+  const label = make('label', 'label', 'Search file extensions');
   label.htmlFor = 'options-extensions';
 
-  const field = make('input', 'options-input');
+  const field = make('input', 'input');
   field.id = 'options-extensions';
   field.type = 'text';
   field.autocomplete = 'off';
@@ -48,13 +49,27 @@ export function showOptions({ onClose }: OptionsScreenOptions): void {
     saveSettings({ searchExtensions: parseSearchExtensions(field.value) });
   });
 
-  const hint = make('p', 'options-hint', 'Comma-separated, no dots: md, txt. Leave empty to search every file type.');
+  const hint = make('p', 'hint', 'Comma-separated, no dots: md, txt. Leave empty to search every file type.');
 
-  const body = make('div', 'options-body');
+  const body = make('div', 'body');
   body.append(label, field, hint);
 
+  const clearHistory = make('button', 'text-link', 'Clear history');
+  clearHistory.type = 'button';
+  clearHistory.addEventListener('click', () => clearAllExcept(['dropboxTokens']));
+
+  const clearEverything = make('button', 'text-link warning', 'Purge all cache');
+  clearEverything.type = 'button';
+  clearEverything.addEventListener('click', () => clearAll());
+
+  const links = make('div', 'debug-links');
+  links.append(clearHistory, clearEverything);
+
+  const debug = make('section', 'debug');
+  debug.append(make('h2', 'debug-title', 'Debug Controls'), links);
+
   const article = make('article', 'screen-view');
-  article.append(header, body);
+  article.append(header, body, debug);
   root.replaceChildren(article);
 }
 
