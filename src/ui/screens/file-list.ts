@@ -62,8 +62,10 @@ function paint(): void {
 
   if (search) {
     const results = make('section', 'file-section');
-    results.append(make('h2', 'file-section-title', '🔍 Search results'));
-    results.append(search.length === 0 ? make('p', 'file-section-empty', 'No results.') : rows(search, onPick));
+    results.append(make('h2', 'file-section-title muted', '🔍 Search results'));
+    results.append(
+      search.length === 0 ? make('p', 'file-section-empty muted', 'No results.') : rows(search, onPick),
+    );
     sections.push(results);
   }
 
@@ -101,10 +103,10 @@ function recentsSection(
 ): HTMLElement {
   const section = make('section', 'file-section');
   const header = make('div', 'file-section-header');
-  header.append(make('h2', 'file-section-title', '🕘 Recent files'));
+  header.append(make('h2', 'file-section-title muted', '🕘 Recent files'));
 
   if (!search) {
-    const editButton = make('button', 'file-section-action', editingRecent ? 'Done' : 'Edit');
+    const editButton = make('button', 'file-section-action muted', editingRecent ? 'Done' : 'Edit');
     editButton.type = 'button';
     editButton.addEventListener('click', () => {
       editingRecent = !editingRecent;
@@ -121,8 +123,8 @@ function recentsSection(
 function introSection(): HTMLElement {
   const section = make('section', 'file-section');
   section.append(
-    make('h2', 'file-section-title', '👋 Welcome'),
-    make('p', 'file-section-empty', 'Search Dropbox to open a file. The files you open will show up here.'),
+    make('h2', 'file-section-title muted', '👋 Welcome'),
+    make('p', 'file-section-empty muted', 'Search Dropbox to open a file. The files you open will show up here.'),
   );
   return section;
 }
@@ -145,20 +147,20 @@ function rows(
     row.append(
       make('span', 'file-row-name', withoutExtension(file.name)),
       // The full path already ends in the file name with its extension; a file with no path falls back to its name.
-      make('span', 'file-row-path', file.path ?? file.name),
+      make('span', 'file-row-path muted text-xs', file.path ?? file.name),
     );
     // The file view header carries the full `Modified:` stamp; the list only
     // flags files touched in the last 7 days, so old ones stay clean.
     if (file.modifiedAt != null) {
       const modified = relativeTime(file.modifiedAt);
-      if (modified) row.append(make('span', 'file-row-modified', `Modified: ${modified}`));
+      if (modified) row.append(make('span', 'file-row-modified muted', `Modified: ${modified}`));
     }
     row.addEventListener('click', () => onPick(file));
     item.append(row);
 
     if (onRemove) {
       item.className = 'file-row-item';
-      const removeButton = make('button', 'file-row-remove', '×');
+      const removeButton = make('button', 'file-row-remove muted', '×');
       removeButton.type = 'button';
       removeButton.setAttribute('aria-label', `Remove ${file.name} from recent files`);
       removeButton.addEventListener('click', () => onRemove(file));

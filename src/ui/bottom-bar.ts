@@ -15,7 +15,7 @@ const searchClearButton = el<HTMLButtonElement>('#search-clear');
 
 export function showSignedInBottomBar(account: Account) {
   status.textContent = `Connected as ${account.name.display_name}`;
-  statusRow.classList.add('status-connected');
+  statusRow.classList.add('status-connected', 'text-s');
   connectButton.hidden = true;
   optionsButton.hidden = false;
   searchBar.hidden = false;

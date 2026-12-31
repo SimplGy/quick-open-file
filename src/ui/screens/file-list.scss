@@ -26,7 +26,6 @@
 
 .file-list .file-section-title {
   margin: 0 0 8px;
-  color: $muted;
   font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -39,7 +38,6 @@
   padding: 0;
   border: 0;
   background: none;
-  color: $muted;
   font: inherit;
   font-size: 0.8125rem;
   font-weight: 600;
@@ -51,7 +49,6 @@
 
 .file-list .file-section-empty {
   margin: 0;
-  color: $muted;
 }
 
 .file-list .list {
@@ -91,7 +88,6 @@
   border: 0;
   border-radius: 12px;
   background-color: #eef2f6;
-  color: $muted;
   font-size: 1.5rem;
   line-height: 1;
   cursor: pointer;
@@ -107,14 +103,11 @@
 .file-list .file-row-path {
   display: block;
   margin-top: 2px;
-  color: $muted;
-  font-size: $font-tiny;
   overflow-wrap: anywhere;
 }
 
 .file-list .file-row-modified {
   display: block;
   margin-top: 2px;
-  color: $muted;
   font-size: 0.8125rem;
 }

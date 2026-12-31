@@ -22,9 +22,15 @@ import { el, make } from '../../utils/dom';
 /** The <main> every signed-in screen renders into (index.html). */
 const root = el('#screen');
 
+function advancedOption(link: HTMLElement, hint: string): HTMLElement {
+  const option = make('div', 'advanced-option');
+  option.append(link, make('p', 'advanced-hint muted text-s', hint));
+  return option;
+}
+
 /** Show the options screen. */
 export function showOptions({ onClose, onDisconnect }: OptionsScreenOptions): void {
-  const closeButton = make('button', 'screen-close', '×');
+  const closeButton = make('button', 'screen-close muted', '×');
   closeButton.type = 'button';
   closeButton.setAttribute('aria-label', 'Close options');
   closeButton.addEventListener('click', onClose);
@@ -50,7 +56,7 @@ export function showOptions({ onClose, onDisconnect }: OptionsScreenOptions): vo
     saveSettings({ searchExtensions: parseSearchExtensions(field.value) });
   });
 
-  const hint = make('p', 'hint', 'Comma-separated, no dots: md, txt. Leave empty to search every file type.');
+  const hint = make('p', 'hint muted text-s', 'Comma-separated, no dots: md, txt. Leave empty to search every file type.');
 
   const body = make('div', 'body');
   body.append(label, field, hint);
@@ -68,13 +74,17 @@ export function showOptions({ onClose, onDisconnect }: OptionsScreenOptions): vo
   disconnectFromDropbox.addEventListener('click', onDisconnect);
 
   const links = make('div', 'advanced-links');
-  links.append(clearHistory, disconnectFromDropbox, clearEverything);
+  links.append(
+    advancedOption(clearHistory, 'Get rid of cached recent files.'),
+    advancedOption(disconnectFromDropbox, 'Log out, in case you want to switch accounts.'),
+    advancedOption(clearEverything, 'Seems scary. Not actually that scary — we just delete everything in local storage.'),
+  );
 
   const advanced = make('section', 'advanced');
   advanced.append(make('h2', 'advanced-title', 'Advanced'), links);
 
   const article = make('article', 'screen-view');
-  article.append(header, body, advanced, make('p', 'version', import.meta.env.VITE_COMMIT_HASH ?? ''));
+  article.append(header, body, advanced, make('p', 'version muted text-xs', `revision: ${import.meta.env.VITE_COMMIT_HASH}`));
   root.replaceChildren(article);
 }
 

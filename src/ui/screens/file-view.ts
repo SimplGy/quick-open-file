@@ -44,7 +44,7 @@ function fileBody(file: FileMetadata, text: string): HTMLElement {
 }
 
 function paint(file: FileMetadata | undefined, body: HTMLElement, onClose: () => void): void {
-  const closeButton = make('button', 'screen-close', '×');
+  const closeButton = make('button', 'screen-close muted', '×');
   closeButton.type = 'button';
   closeButton.setAttribute('aria-label', 'Close');
   closeButton.addEventListener('click', onClose);
@@ -57,7 +57,7 @@ function paint(file: FileMetadata | undefined, body: HTMLElement, onClose: () =>
     heading.append(make('h1', 'screen-title', withoutExtension(file.name)));
     if (file.modifiedAt != null) {
       const modified = relativeTime(file.modifiedAt) ?? formatDate(file.modifiedAt);
-      heading.append(make('p', 'file-modified', `Modified: ${modified}`));
+      heading.append(make('p', 'file-modified muted text-s', `Modified: ${modified}`));
     }
   }
 
@@ -75,7 +75,7 @@ export async function openFile(fileId: string, onClose: () => void): Promise<voi
   const cached = cachedFile(fileId);
   const known = cached ? undefined : loadRecentFiles().find((candidate) => candidate.id === fileId);
   if (cached) showFileView(cached, onClose);
-  else paint(known, make('p', 'file-notice', 'Loading…'), onClose);
+  else paint(known, make('p', 'file-notice muted', 'Loading…'), onClose);
   try {
     const fullFile = await downloadFile(fileId);
     recordOpenedFile(fullFile.meta);
@@ -84,7 +84,7 @@ export async function openFile(fileId: string, onClose: () => void): Promise<voi
     showFileView(fullFile, onClose);
   } catch (error) {
     if (openedId !== fileId || cached) return;
-    paint(known, make('p', 'file-notice', `Could not load the file: ${errorMessage(error)}`), onClose);
+    paint(known, make('p', 'file-notice muted', `Could not load the file: ${errorMessage(error)}`), onClose);
   }
 }
 

@@ -83,7 +83,6 @@ body {
   border: 0;
   border-radius: 10px;
   background: none;
-  color: $muted;
   font-size: 1.75rem;
   line-height: 1;
   cursor: pointer;
@@ -97,6 +96,18 @@ body {
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
+}
+
+.muted {
+  color: $muted;
+}
+
+.text-xs {
+  font-size: $font-xs;
+}
+
+.text-s {
+  font-size: $font-s;
 }
 
 footer {
@@ -160,7 +171,6 @@ search[hidden] {
   border: 0;
   border-radius: 50%;
   background: none;
-  color: $muted;
   font-size: 1.5rem;
   line-height: 1;
   cursor: pointer;
@@ -185,7 +195,6 @@ search[hidden] {
 }
 
 .status-connected {
-  font-size: $font-small;
   opacity: 0.8;
 }
 
