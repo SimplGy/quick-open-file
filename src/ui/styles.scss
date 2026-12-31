@@ -118,6 +118,7 @@ footer {
   padding-bottom: 24px;
   background-color: $footer-bg;
   color: #fff;
+  box-shadow: 0 250px 0 250px $footer-bg;
 }
 
 /* Full-screen file view: the footer (search bar + status line) is hidden. */
@@ -229,6 +230,7 @@ footer button {
   place-content: center;
   padding: 24px;
   background-color: $splash-bg;
+  box-shadow: none;
 }
 
 .signed-out .dropbox {
