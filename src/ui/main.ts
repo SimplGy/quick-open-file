@@ -5,7 +5,7 @@ import { resolveConnection } from '../data/dropbox/connection';
 import { needsUrlReset, recordAppPutAway } from '../data/last-session';
 import { requestPersistentStorage } from '../data/storage';
 import { routeFromHash } from '../utils/route';
-import { focusSearch, onDisconnectClick, setViewingFile, showSignedInBottomBar } from './bottom-bar';
+import { focusSearch, setViewingFile, showSignedInBottomBar } from './bottom-bar';
 import { hideFileList, showHome } from './screens/file-list';
 import { hideFileView, openFile } from './screens/file-view';
 import { hideOptions, showOptions } from './screens/options';
@@ -39,7 +39,13 @@ function applyUrl() {
   }
   hideFileView();
   if (route.name === 'options') {
-    showOptions({ onClose: closeView });
+    showOptions({
+      onClose: closeView,
+      onDisconnect: () => {
+        disconnect();
+        showSplash('Not Connected.');
+      },
+    });
     return;
   }
   showHome(query);
@@ -88,11 +94,6 @@ async function renderOnce(): Promise<void> {
     showSplash(state.status === 'no-app-key' ? 'Set DROPBOX_APP_KEY in .env to enable Dropbox.' : 'Not connected.');
   }
 }
-
-onDisconnectClick(() => {
-  disconnect();
-  showSplash('Not Connected.');
-});
 
 // On app resume, silently refresh the access token (if near expiry) and re-check the session.
 document.addEventListener('visibilitychange', () => {

@@ -18,7 +18,6 @@ const logo = el<HTMLImageElement>('#logo');
 const statusRow = el('#status-row');
 const status = el('#status');
 const connectButton = el<HTMLButtonElement>('#connect');
-const disconnectButton = el('#disconnect');
 const optionsButton = el('#options');
 const searchBar = el('#search');
 
@@ -29,7 +28,6 @@ export function showSignedOut(message: string): void {
   logo.hidden = false;
   connectButton.hidden = false;
   connectButton.toggleAttribute('disabled', !appKey());
-  disconnectButton.hidden = true;
   optionsButton.hidden = true;
   searchBar.hidden = true;
   footer.classList.add('signed-out');

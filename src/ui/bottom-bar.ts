@@ -8,7 +8,6 @@ const footer = el('footer');
 const statusRow = el('#status-row');
 const status = el('#status');
 const connectButton = el('#connect');
-const disconnectButton = el('#disconnect');
 const optionsButton = el('#options');
 const searchBar = el('#search');
 const searchInput = el<HTMLInputElement>('#search-input');
@@ -18,7 +17,6 @@ export function showSignedInBottomBar(account: Account) {
   status.textContent = `Connected as ${account.name.display_name}`;
   statusRow.classList.add('status-connected');
   connectButton.hidden = true;
-  disconnectButton.hidden = false;
   optionsButton.hidden = false;
   searchBar.hidden = false;
 }
@@ -34,10 +32,6 @@ export function syncSearchBox(query: string) {
 
 export function focusSearch() {
   searchInput.focus({ preventScroll: true });
-}
-
-export function onDisconnectClick(listener: () => void) {
-  disconnectButton.addEventListener('click', listener);
 }
 
 /** The clear (×) button is only there while there is text to clear. */

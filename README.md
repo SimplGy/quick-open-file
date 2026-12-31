@@ -42,8 +42,8 @@ Shown once you have picked a file to view.
 - **Main area:** a full-screen reading view — the footer is hidden while a file is open and comes back when it is closed. A sticky header holds the file name (without extension) and a close button; the file's text scrolls underneath. Opening a row shows a cached copy of the file straight away when there is one, and in any case downloads it from Dropbox by its id — so renames and moves on Dropbox's side don't matter — updating the view only if something changed; with no cached copy it starts with a `Loading…` notice, and a failed download shows `Could not load the file: …` unless a cached copy is already on screen. Closing returns to the file list with the search still active. With no file open the screen shows the `No file open.` empty state.
 - **Persistent bottom stack** (visible on the list screen only — it sits below the scrolling screens area rather than floating over it):
   1. **Search bar** — one big input with no suggestions and no corrections: the query can be anything the user types. Submitting records the query in the recent searches, asks Dropbox for **filename matches only**, and shows them in the file list's "🔍 Search results" section. An empty search box means no search, so emptying it any way (submitting empty, the clear button, deleting the text) clears the active search.
-  2. **Status line** — one tiny muted line, left-aligned: `Connected as <Name> (Disconnect)`, with `Disconnect` styled as an underlined link.
-- **Disconnect** in the status line clears the session and returns to screen 1.
+  2. **Status line** — one tiny muted line, left-aligned: `Connected as <Name>` with an underlined `Options` link.
+- **Options** opens the options screen, where **Disconnect from Dropbox** (under Advanced) clears the session and returns to screen 1.
 
 ### 3. File list
 
@@ -113,7 +113,7 @@ Access tokens expire after `expires_in` (14,400 s = 4 h) and are renewed silentl
 | **B. Never tried** | absent | `Not connected.` + Connect button | click Connect → C |
 | **C. Login pending** (browser on dropbox.com) | absent (an existing token set is left untouched) | — (user is on dropbox.com) | Dropbox redirects back → D |
 | **D. Callback** (`?code=…&state=…` in URL) | unchanged while exchanging | `Connected. Checking Dropbox…` | success → E; failure → error message, tokens untouched |
-| **E. Connected — valid key** | present, more than 5 min left on access token | `Connected as <Name> (Disconnect)` — one tiny line in the status bar, Disconnect styled as a link | token used as-is; later → F |
+| **E. Connected — valid key** | present, more than 5 min left on access token | `Connected as <Name>` + an `Options` link — one tiny line in the status bar | token used as-is; later → F |
 | **F. Connected — old key** | present, access token expiring/expired | (silent refresh) | `refresh_token` grant → E, or `invalid_grant` → H |
 | **G. API said 401** | present | (silent retry) | forced refresh → E + one retry; `invalid_grant` → H |
 | **H. Session revoked** | deleted by `disconnect()` | `Dropbox access was revoked; connect again.` + Connect | click Connect → C |
@@ -153,8 +153,8 @@ stateDiagram-v2
     Unauthorized --> Revoked: refresh rejected with invalid_grant
 
     Revoked --> NoSession: disconnect removed dropbox tokens
-    ValidKey --> NoSession: user clicks Disconnect
-    StaleKey --> NoSession: user clicks Disconnect
+    ValidKey --> NoSession: user clicks Disconnect from Dropbox
+    StaleKey --> NoSession: user clicks Disconnect from Dropbox
 ```
 
 ### Login round trip (sequence)
@@ -206,7 +206,7 @@ flowchart TD
     Q3 -->|no| OUT1["show 'Not connected.' + Connect button"]
     Q3 -->|yes| CALL["getCurrentAccount via rpc"]
     CALL --> Q4{"request ok?"}
-    Q4 -->|yes| OUT2["show 'Connected as Name (Disconnect)' + search bar"]
+    Q4 -->|yes| OUT2["show 'Connected as Name' + Options link + search bar"]
     Q4 -->|no| OUT3["show error message + Connect button"]
 ```
 
@@ -232,7 +232,7 @@ flowchart LR
 ### Notes / quirks
 
 - **Old tokens are never deleted by the login round trip.** A failed callback (`error=`, state mismatch, rejected code) leaves `fast-open:dropbox-tokens` exactly as it was; it only surfaces an error message.
-- **Tokens are deleted in exactly two places:** the Disconnect button, and a refresh rejected with `400 invalid_grant` (or an empty stored refresh token). A network failure during refresh does not clear tokens.
+- **Tokens are deleted in exactly two places:** the **Disconnect from Dropbox** link in the options screen, and a refresh rejected with `400 invalid_grant` (or an empty stored refresh token). A network failure during refresh does not clear tokens.
 - **The callback URL is one-shot.** The verifier, state and `?code`/`?error` are cleared before any network call, so a failed or repeated start cannot re-process the same code.
 - **Startup and resume can overlap** (`visibilitychange` → visible) without racing: they share one exchange.
 - **Only 401s whose body names `expired_access_token` / `invalid_access_token` trigger a forced refresh + retry.** Other 401s (e.g. `missing_scope`) fail fast without refreshing.

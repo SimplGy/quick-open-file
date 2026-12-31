@@ -31,24 +31,25 @@
   font-size: $font-small;
 }
 
-.options .debug {
+.options .advanced {
   display: flex;
   flex-direction: column;
   gap: 8px;
   margin-top: 36px;
 }
 
-.options .debug-title {
+.options .advanced-title {
   margin: 0;
   color: $footer-bg;
   font: inherit;
   font-weight: 600;
 }
 
-.options .debug-links {
+.options .advanced-links {
   display: flex;
-  flex-wrap: wrap;
-  gap: 20px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
 }
 
 .options .warning {

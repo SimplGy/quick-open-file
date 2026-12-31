@@ -23,7 +23,7 @@ import { el, make } from '../../utils/dom';
 const root = el('#screen');
 
 /** Show the options screen. */
-export function showOptions({ onClose }: OptionsScreenOptions): void {
+export function showOptions({ onClose, onDisconnect }: OptionsScreenOptions): void {
   const closeButton = make('button', 'screen-close', '×');
   closeButton.type = 'button';
   closeButton.setAttribute('aria-label', 'Close options');
@@ -63,14 +63,18 @@ export function showOptions({ onClose }: OptionsScreenOptions): void {
   clearEverything.type = 'button';
   clearEverything.addEventListener('click', () => clearAll());
 
-  const links = make('div', 'debug-links');
-  links.append(clearHistory, clearEverything);
+  const disconnectFromDropbox = make('button', 'text-link', 'Disconnect from Dropbox');
+  disconnectFromDropbox.type = 'button';
+  disconnectFromDropbox.addEventListener('click', onDisconnect);
 
-  const debug = make('section', 'debug');
-  debug.append(make('h2', 'debug-title', 'Debug Controls'), links);
+  const links = make('div', 'advanced-links');
+  links.append(clearHistory, disconnectFromDropbox, clearEverything);
+
+  const advanced = make('section', 'advanced');
+  advanced.append(make('h2', 'advanced-title', 'Advanced'), links);
 
   const article = make('article', 'screen-view');
-  article.append(header, body, debug);
+  article.append(header, body, advanced);
   root.replaceChildren(article);
 }
 
