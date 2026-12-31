@@ -65,7 +65,6 @@ searchInput.addEventListener('search', clearEmptySearch);
 searchClearButton.addEventListener('click', () => {
   searchInput.value = '';
   syncClearButton();
-  searchInput.focus();
   const current = currentAppUrl();
   if (current.query !== '') navigate({ route: current.route, query: '' });
 });
