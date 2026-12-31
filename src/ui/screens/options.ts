@@ -35,10 +35,11 @@ export function showOptions({ onClose }: OptionsScreenOptions): void {
   const header = make('header', 'screen-header');
   header.append(heading, closeButton);
 
-  const label = make('label', 'label', 'Search file extensions');
+  const label = document.createElement('label');
+  label.textContent = 'Search file extensions';
   label.htmlFor = 'options-extensions';
 
-  const field = make('input', 'input');
+  const field = document.createElement('input');
   field.id = 'options-extensions';
   field.type = 'text';
   field.autocomplete = 'off';
