@@ -9,6 +9,7 @@
  * footer (search bar included) is hidden while it is up — so the close button
  * is the way back.
  */
+import { minidenticon } from 'minidenticons';
 import type { OptionsScreenOptions } from '../../data/types/options';
 import { clearAll, clearAllExcept } from '../../data/localstore';
 import {
@@ -83,8 +84,13 @@ export function showOptions({ onClose, onDisconnect }: OptionsScreenOptions): vo
   const advanced = make('section', 'advanced');
   advanced.append(make('h2', 'advanced-title', 'Advanced'), links);
 
+  const revision = make('p', 'version muted text-xs', `Revision: ${import.meta.env.VITE_COMMIT_HASH}`);
+  const revisionMark = document.createElement('img');
+  revisionMark.src = `data:image/svg+xml;utf8,${encodeURIComponent(minidenticon(import.meta.env.VITE_COMMIT_HASH ?? '', 60, 45))}`;
+  revision.append(revisionMark);
+
   const article = make('article', 'screen-view');
-  article.append(header, body, advanced, make('p', 'version muted text-xs', `revision: ${import.meta.env.VITE_COMMIT_HASH}`));
+  article.append(header, body, advanced, revision);
   root.replaceChildren(article);
 }
 

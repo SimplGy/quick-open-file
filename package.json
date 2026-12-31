@@ -19,6 +19,7 @@
     "vitest": "^4.1.12"
   },
   "dependencies": {
-    "marked": "^18.4.5"
+    "marked": "^18.4.5",
+    "minidenticons": "^4.2.1"
   }
 }
