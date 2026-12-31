@@ -110,6 +110,10 @@ body {
   font-size: $font-s;
 }
 
+.bg-warn-light {
+  background-color: $warning-light;
+}
+
 footer {
   flex-shrink: 0;
   display: grid;

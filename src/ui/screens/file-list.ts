@@ -160,7 +160,7 @@ function rows(
 
     if (onRemove) {
       item.className = 'file-row-item';
-      const removeButton = make('button', 'file-row-remove muted', '×');
+      const removeButton = make('button', 'file-row-remove muted bg-warn-light', '×');
       removeButton.type = 'button';
       removeButton.setAttribute('aria-label', `Remove ${file.name} from recent files`);
       removeButton.addEventListener('click', () => onRemove(file));
