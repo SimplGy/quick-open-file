@@ -15,7 +15,7 @@ const searchClearButton = el<HTMLButtonElement>('#search-clear');
 
 export function showSignedInBottomBar(account: Account) {
   status.textContent = `Connected as ${account.name.display_name}`;
-  statusRow.classList.add('status-connected', 'text-s');
+  statusRow.classList.add('status-connected');
   connectButton.hidden = true;
   optionsButton.hidden = false;
   searchBar.hidden = false;
@@ -28,6 +28,10 @@ export function setViewingFile(viewing: boolean) {
 export function syncSearchBox(query: string) {
   searchInput.value = query;
   searchClearButton.hidden = query === '';
+}
+
+export function searchBoxQuery(): string {
+  return searchInput.value.trim();
 }
 
 export function focusSearch() {

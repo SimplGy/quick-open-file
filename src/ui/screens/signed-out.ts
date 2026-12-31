@@ -24,7 +24,7 @@ const searchBar = el('#search');
 /** Show the splash with `message` ("Not connected.", an auth error, ...). */
 export function showSignedOut(message: string): void {
   status.textContent = message;
-  statusRow.classList.remove('status-connected', 'text-s');
+  statusRow.classList.remove('status-connected');
   logo.hidden = false;
   connectButton.hidden = false;
   connectButton.toggleAttribute('disabled', !appKey());

@@ -5,7 +5,7 @@ import { resolveConnection } from '../data/dropbox/connection';
 import { needsUrlReset, recordAppPutAway } from '../data/last-session';
 import { requestPersistentStorage } from '../data/storage';
 import { routeFromHash } from '../utils/route';
-import { focusSearch, setViewingFile, showSignedInBottomBar } from './bottom-bar';
+import { focusSearch, searchBoxQuery, setViewingFile, showSignedInBottomBar } from './bottom-bar';
 import { hideFileList, showHome } from './screens/file-list';
 import { hideFileView, openFile } from './screens/file-view';
 import { hideOptions, showOptions } from './screens/options';
@@ -55,8 +55,9 @@ function showConnected(account: Account) {
   hideSignedOut();
   signedIn = true;
   showSignedInBottomBar(account);
-  if (needsUrlReset()) {
-    navigate({ route: { name: 'home' }, query: '' }, { replace: true });
+  const typed = searchBoxQuery();
+  if (needsUrlReset() || (typed && currentAppUrl().route.name === 'home' && currentAppUrl().query === '')) {
+    navigate({ route: { name: 'home' }, query: typed }, { replace: true });
   } else {
     applyUrl();
   }
@@ -114,4 +115,5 @@ window.addEventListener('pagehide', () => recordAppPutAway());
 onAppUrlChange(applyUrl);
 
 void requestPersistentStorage();
+if (currentAppUrl().route.name === 'home') focusSearch();
 void render();

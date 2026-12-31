@@ -22,7 +22,7 @@ Day 1:
 
 Day 2:
 
-- [ ] I want the search box available and focused even even while the app is loading. We won't be able to execute the search, but the user could in theory be able to type and then there will be less cheer once the app does load. So our happy path is we assume the Dropbox is going to load and that by the time they type in what they want to search for, everything will be kind of loaded already. So what we want to do basically is move that loading indication into the line below the search box and not have the layout shift. And this way the search is open and ready to type as as soon as the user opens it. 
+- [x] I want the search box available and focused even even while the app is loading. We won't be able to execute the search, but the user could in theory be able to type and then there will be less cheer once the app does load. So our happy path is we assume the Dropbox is going to load and that by the time they type in what they want to search for, everything will be kind of loaded already. So what we want to do basically is move that loading indication into the line below the search box and not have the layout shift. And this way the search is open and ready to type as as soon as the user opens it. 
 - [ ] on iOS native sometimes when I do a search the results are up and above off screen. This makes it look like the search result hasn’t returned yet.  something about the way the keyboard comes up in the available Space is not working well. (failed day 1 attempt)
 - [ ] a search that matches exactly one file could jump straight to showFile(file) instead of listing it.
 
