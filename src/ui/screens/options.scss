@@ -55,3 +55,9 @@
 .options .warning {
   color: $warning;
 }
+
+.options .version {
+  margin: 32px 0 0;
+  color: $muted;
+  font-size: $font-tiny;
+}

@@ -74,7 +74,7 @@ export function showOptions({ onClose, onDisconnect }: OptionsScreenOptions): vo
   advanced.append(make('h2', 'advanced-title', 'Advanced'), links);
 
   const article = make('article', 'screen-view');
-  article.append(header, body, advanced);
+  article.append(header, body, advanced, make('p', 'version', import.meta.env.VITE_COMMIT_HASH ?? ''));
   root.replaceChildren(article);
 }
 

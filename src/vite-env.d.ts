@@ -2,6 +2,7 @@
 
 interface ImportMetaEnv {
   readonly DROPBOX_APP_KEY?: string;
+  readonly VITE_COMMIT_HASH?: string;
 }
 
 interface ImportMeta {
