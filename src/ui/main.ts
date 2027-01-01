@@ -5,6 +5,7 @@ import { resolveConnection } from '../data/dropbox/connection';
 import { needsUrlReset, recordAppPutAway } from '../data/last-session';
 import { requestPersistentStorage } from '../data/storage';
 import { routeFromHash } from '../utils/route';
+import { trackAppHeight } from '../utils/viewport';
 import { focusSearch, searchBoxQuery, setViewingFile, showSignedInBottomBar } from './bottom-bar';
 import { hideFileList, showHome } from './screens/file-list';
 import { hideFileView, openFile } from './screens/file-view';
@@ -115,5 +116,6 @@ window.addEventListener('pagehide', () => recordAppPutAway());
 onAppUrlChange(applyUrl);
 
 void requestPersistentStorage();
+trackAppHeight();
 if (currentAppUrl().route.name === 'home') focusSearch();
 void render();

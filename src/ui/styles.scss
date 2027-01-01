@@ -17,6 +17,7 @@ body {
   flex-direction: column;
   height: 100vh;
   height: 100dvh;
+  height: var(--app-height, 100dvh); // iOS keyboard doesn't resize viewport
   margin: 0;
   overflow: hidden;
   background-color: #fff;
