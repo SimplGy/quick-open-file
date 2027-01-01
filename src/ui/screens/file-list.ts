@@ -5,12 +5,14 @@
  *  - "🔍 Search results"
  *  - "🕘 Recent files"
  */
-import type { FileMetadata } from '../../data/types/file';
+import type { FileMetadata, FullFile } from '../../data/types/file';
 import type { FileListOptions } from '../../data/types/file-list';
+import { loadLoadedFiles } from '../../data/loaded-files';
 import { loadRecentFiles, removeRecentFile } from '../../data/recent-files';
 import { cachedResults, loadSearch } from '../../data/search-cache';
 import { loadSearchHistory } from '../../data/search-history';
 import { el, make } from '../../utils/dom';
+import { emojiFor } from '../../utils/emoji';
 import { withoutExtension } from '../../utils/format';
 import { relativeTime } from '../../utils/time';
 import { syncSearchBox } from '../bottom-bar';
@@ -58,13 +60,14 @@ export function showFileList(options: FileListOptions): void {
 /** Draw the list from `current`, in edit mode or not. */
 function paint(): void {
   const { search, recent, intro, onPick, onRemove } = current!;
+  const cached = loadLoadedFiles();
   const sections: HTMLElement[] = [];
 
   if (search) {
     const results = make('section', 'file-section');
     results.append(make('h2', '', '🔍 Search results'));
     results.append(
-      search.length === 0 ? make('p', 'file-section-empty muted', 'No results.') : rows(search, onPick),
+      search.length === 0 ? make('p', 'file-section-empty muted', 'No results.') : rows(search, onPick, cached),
     );
     sections.push(results);
   }
@@ -75,7 +78,7 @@ function paint(): void {
   const recentFiles = recent.filter((file) => !resultIds.has(file.id));
 
   if (recentFiles.length > 0) {
-    sections.push(recentsSection(recentFiles, { search, onPick, onRemove }));
+    sections.push(recentsSection(recentFiles, { search, onPick, onRemove, cached }));
   } else {
     // Nothing left to edit.
     editingRecent = false;
@@ -99,7 +102,9 @@ function paint(): void {
  */
 function recentsSection(
   files: readonly FileMetadata[],
-  { search, onPick, onRemove }: Pick<FileListOptions, 'search' | 'onPick' | 'onRemove'>,
+  { search, onPick, onRemove, cached }: Pick<FileListOptions, 'search' | 'onPick' | 'onRemove'> & {
+    cached: Readonly<Record<string, FullFile>>;
+  },
 ): HTMLElement {
   const section = make('section', 'file-section');
   const header = make('div', 'file-section-header');
@@ -115,7 +120,7 @@ function recentsSection(
     header.append(editButton);
   }
 
-  section.append(header, rows(files, onPick, editingRecent ? onRemove : undefined));
+  section.append(header, rows(files, onPick, cached, editingRecent ? onRemove : undefined));
   return section;
 }
 
@@ -137,6 +142,7 @@ function introSection(): HTMLElement {
 function rows(
   files: readonly FileMetadata[],
   onPick: (file: FileMetadata) => void,
+  cached: Readonly<Record<string, FullFile>>,
   onRemove?: (file: FileMetadata) => void,
 ): HTMLOListElement {
   const list = make('ol', 'list');
@@ -144,8 +150,11 @@ function rows(
     const item = document.createElement('li');
     const row = make('button', 'file-row');
     row.type = 'button';
+    const title = withoutExtension(file.name);
+    const emoji = emojiFor(file, cached);
+    const name = emoji != null && !title.startsWith(emoji) ? `${emoji} ${title}` : title;
     row.append(
-      make('span', 'file-row-name', withoutExtension(file.name)),
+      make('span', 'file-row-name', name),
       // The full path already ends in the file name with its extension; a file with no path falls back to its name.
       make('span', 'file-row-path muted text-xs', file.path ?? file.name),
     );

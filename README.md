@@ -51,7 +51,7 @@ The signed-in home screen shows the search results while a search is active, and
 
 - **"🔍 Search results" (only while a search is active):** the matches for the submitted query; a search with zero matches shows `No results.` under the heading. Tapping a row opens that file in the file view (screen 2).
 - **"🕘 Recent files" (only when there is no active search):** the recently opened files, newest first. The Dropbox file id is the identity, so reopening a file moves it to the front instead of duplicating it. The section is left out entirely when nothing has been opened yet.
-- **Rows:** the file name **without its extension** as the title, the full path underneath, and a `Modified:` line for files changed in the last 7 days — relative for the last week, a plain date beyond that. The line only appears when Dropbox reported a modification time.
+- **Rows:** the file name **without its extension** as the title, the full path underneath, and a `Modified:` line for files changed in the last 7 days — relative for the last week, a plain date beyond that. The line only appears when Dropbox reported a modification time. When the file's contents are in the loaded-files cache and an emoji appears near the start of the file, that emoji is shown as a prefix to the title.
 - **Scrolling:** each screen is its own scroll container and every render replaces the screen's element, so new content always starts at the top (a newly submitted search shows the top of its results).
 
 ### Screen flow
