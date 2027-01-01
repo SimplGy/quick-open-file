@@ -4,7 +4,6 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "prepare": "git config core.hooksPath .githooks",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",

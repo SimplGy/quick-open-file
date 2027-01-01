@@ -147,3 +147,9 @@ npm run shot -- <url> <out.png> [width] [height]
 
 Then view the PNG (read the image file). Do NOT use Chrome's `--headless --screenshot --window-size=390,844` one-liner for phone widths: Chrome clamps the window to a 500 CSS px minimum on macOS, so the layout is 500 wide and the PNG is silently cropped. If the user's dev server is not running on 5173, start one with `npx vite --port 5174 --bypass-lock` and pass that URL to the script.
 
+## Screenshots: run the whole suite after every change
+
+**Applies to:** every change to the app (especially any visual one).
+
+ALWAYS run `npm run screenshots` after making a change and before finishing the task, so the dated folder (`screenshots/YYYY-MM-DD/`) is up to date with every screen and major state captured. It is not automated by a git hook — nothing runs it for you — and the user reviews the screenshots before committing them together with the change. Look at the refreshed PNGs yourself as well (see the section above) and fix what they show. `screenshots/README.md` has the details of what is captured and how it is named.
+
