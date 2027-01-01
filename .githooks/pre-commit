@@ -1,0 +1,9 @@
+#!/bin/sh
+set -e
+
+if ! git diff --cached --name-only | grep -qE '^(src/ui/|src/index\.html$)'; then
+  exit 0
+fi
+
+npm run screenshots
+git add "screenshots/$(date +%Y-%m-%d)"

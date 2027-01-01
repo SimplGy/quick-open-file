@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -357,7 +357,6 @@ async function capture(chrome, baseUrl, screen, outDir) {
 
 const started = Date.now();
 const outDir = join(OUT_ROOT, localDate(new Date()));
-rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 const server = await startDevServer();
 const serverReady = Date.now() - started;
