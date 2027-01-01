@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -253,12 +253,17 @@ async function serverIsUp(url) {
   }
 }
 
+function startViteServer() {
+  return spawn(
+    process.execPath,
+    [join(ROOT, 'node_modules/vite/bin/vite.js'), '--port', '5178', '--strictPort', '--bypass-lock'],
+    { cwd: ROOT, stdio: 'ignore' },
+  );
+}
+
 async function startDevServer() {
   if (await serverIsUp(DEV_URL)) return { url: DEV_URL, child: undefined };
-  const child = spawn('npx', ['vite', '--port', '5178', '--strictPort', '--bypass-lock'], {
-    cwd: ROOT,
-    stdio: 'ignore',
-  });
+  const child = startViteServer();
   for (let attempt = 0; attempt < 150; attempt++) {
     if (await serverIsUp(FALLBACK_DEV_URL)) return { url: FALLBACK_DEV_URL, child };
     await sleep(100);
@@ -267,26 +272,69 @@ async function startDevServer() {
   throw new Error('dev server did not start');
 }
 
-async function launchChrome() {
-  const profile = mkdtempSync(join(tmpdir(), 'qof-shots-'));
-  const child = spawn(
-    CHROME,
-    ['--headless', '--disable-gpu', '--hide-scrollbars', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'],
-    { stdio: ['ignore', 'ignore', 'pipe'] },
-  );
-  const wsUrl = await new Promise((resolve, reject) => {
+const CHROME_CLOSE_GRACE_MS = 3000;
+const DEVTOOLS_TIMEOUT_MS = 30_000;
+const LAUNCH_ATTEMPTS = 3;
+
+function waitForDevTools(child) {
+  return new Promise((resolve, reject) => {
     let buffer = '';
-    const timer = setTimeout(() => reject(new Error(`timeout waiting for DevTools\n${buffer}`)), 15000);
-    child.stderr.on('data', (chunk) => {
+    let settled = false;
+    const finish = (settle, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      settle(value);
+    };
+    const timer = setTimeout(
+      () => finish(reject, new Error(`Chrome printed no DevTools URL in ${DEVTOOLS_TIMEOUT_MS} ms\n${buffer}`)),
+      DEVTOOLS_TIMEOUT_MS,
+    );
+    const scan = (chunk) => {
       buffer += chunk;
       const match = buffer.match(/DevTools listening on (ws:\/\/\S+)/);
-      if (match) {
-        clearTimeout(timer);
-        resolve(match[1]);
-      }
-    });
-    child.on('exit', (code) => reject(new Error(`chrome exited (${code})\n${buffer}`)));
+      if (match) finish(resolve, match[1]);
+    };
+    child.stdout.on('data', scan);
+    child.stderr.on('data', scan);
+    child.on('error', (error) => finish(reject, error));
+    child.on('exit', (code, signal) =>
+      finish(reject, new Error(`Chrome exited before printing a DevTools URL (code ${code}, signal ${signal})\n${buffer}`)),
+    );
   });
+}
+
+async function stopChrome(child, profile) {
+  const exited = new Promise((resolve) => child.once('exit', resolve));
+  if (child.exitCode == null && child.signalCode == null) child.kill('SIGKILL');
+  await Promise.race([exited, sleep(CHROME_CLOSE_GRACE_MS)]);
+  rmSync(profile, { recursive: true, force: true });
+}
+
+async function launchChrome() {
+  let lastError;
+  for (let attempt = 1; attempt <= LAUNCH_ATTEMPTS; attempt++) {
+    const profile = mkdtempSync(join(tmpdir(), 'qof-shots-'));
+    const child = spawn(
+      CHROME,
+      ['--headless', '--disable-gpu', '--hide-scrollbars', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'],
+      { stdio: ['ignore', 'pipe', 'pipe'] },
+    );
+    try {
+      const wsUrl = await waitForDevTools(child);
+      return await connectChrome(wsUrl, child, profile);
+    } catch (error) {
+      lastError = error;
+      await stopChrome(child, profile);
+      if (attempt < LAUNCH_ATTEMPTS) {
+        console.warn(`Chrome launch ${attempt}/${LAUNCH_ATTEMPTS} failed: ${String(error.message).split('\n')[0]} — retrying`);
+      }
+    }
+  }
+  throw lastError;
+}
+
+async function connectChrome(wsUrl, child, profile) {
   const ws = new WebSocket(wsUrl);
   await new Promise((resolve, reject) => {
     ws.onopen = resolve;
@@ -319,9 +367,14 @@ async function launchChrome() {
     sessionId,
     send,
     async close() {
-      await send('Browser.close').catch(() => {});
+      const exited = new Promise((resolve) => child.once('exit', resolve));
+      send('Browser.close').catch(() => {});
       ws.close();
-      child.kill();
+      const killTimer = setTimeout(() => child.kill('SIGKILL'), CHROME_CLOSE_GRACE_MS);
+      await Promise.race([exited, sleep(CHROME_CLOSE_GRACE_MS * 2)]);
+      clearTimeout(killTimer);
+      if (child.exitCode == null && child.signalCode == null) child.kill('SIGKILL');
+      rmSync(profile, { recursive: true, force: true });
     },
   };
 }
@@ -365,19 +418,23 @@ const outDir = join(OUT_ROOT, localDate(new Date()));
 mkdirSync(outDir, { recursive: true });
 const server = await startDevServer();
 const serverReady = Date.now() - started;
-const chrome = await launchChrome();
-const chromeReady = Date.now() - started;
+let chrome;
 try {
+  chrome = await launchChrome();
+  const chromeReady = Date.now() - started;
   for (const screen of SCREENS) {
     const shotStarted = Date.now();
     await capture(chrome, server.url, screen, outDir);
     console.log(`${localDate(new Date())}/${screen.name}.png ${Date.now() - shotStarted} ms`);
   }
+  const total = Date.now() - started;
+  console.log(`dev server ready ${serverReady} ms, chrome ready ${chromeReady} ms`);
+  console.log(`${SCREENS.length} screenshots in ${outDir} — total ${total} ms`);
 } finally {
-  await chrome.close();
-  server.child?.kill();
+  try {
+    await chrome?.close();
+  } finally {
+    server.child?.kill();
+  }
 }
-const total = Date.now() - started;
-console.log(`dev server ready ${serverReady} ms, chrome ready ${chromeReady} ms`);
-console.log(`${SCREENS.length} screenshots in ${outDir} — total ${total} ms`);
 

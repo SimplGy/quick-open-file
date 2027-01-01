@@ -5,7 +5,7 @@
 //
 // Usage: node scripts/shot.mjs [url] [out.png] [width] [height]
 import { spawn } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -19,21 +19,38 @@ const profile = mkdtempSync(join(tmpdir(), 'qof-chrome-'));
 const child = spawn(
   chrome,
   ['--headless', '--disable-gpu', '--hide-scrollbars', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'],
-  { stdio: ['ignore', 'ignore', 'pipe'] },
+  { stdio: ['ignore', 'pipe', 'pipe'] },
 );
 
 const wsUrl = await new Promise((resolve, reject) => {
   let buf = '';
-  const timer = setTimeout(() => reject(new Error(`timeout waiting for DevTools\n${buf}`)), 15000);
-  child.stderr.on('data', (chunk) => {
+  let settled = false;
+  const finish = (settle, value) => {
+    if (settled) return;
+    settled = true;
+    clearTimeout(timer);
+    settle(value);
+  };
+  const timer = setTimeout(() => {
+    child.kill('SIGKILL');
+    rmSync(profile, { recursive: true, force: true });
+    finish(reject, new Error(`Chrome printed no DevTools URL in 30000 ms\n${buf}`));
+  }, 30_000);
+  const scan = (chunk) => {
     buf += chunk;
     const match = buf.match(/DevTools listening on (ws:\/\/\S+)/);
-    if (match) {
-      clearTimeout(timer);
-      resolve(match[1]);
-    }
+    if (match) finish(resolve, match[1]);
+  };
+  child.stdout.on('data', scan);
+  child.stderr.on('data', scan);
+  child.on('error', (error) => {
+    rmSync(profile, { recursive: true, force: true });
+    finish(reject, error);
   });
-  child.on('exit', (code) => reject(new Error(`chrome exited (${code})\n${buf}`)));
+  child.on('exit', (code, signal) => {
+    rmSync(profile, { recursive: true, force: true });
+    finish(reject, new Error(`Chrome exited before printing a DevTools URL (code ${code}, signal ${signal})\n${buf}`));
+  });
 });
 
 const ws = new WebSocket(wsUrl);
@@ -77,7 +94,12 @@ await new Promise((r) => setTimeout(r, 1200));
 const { data } = await send('Page.captureScreenshot', { format: 'png' }, sessionId);
 writeFileSync(out, Buffer.from(data, 'base64'));
 
-await send('Browser.close').catch(() => {});
+const exited = new Promise((resolve) => child.once('exit', resolve));
+send('Browser.close').catch(() => {});
 ws.close();
-child.kill();
+const killTimer = setTimeout(() => child.kill('SIGKILL'), 3000);
+await Promise.race([exited, new Promise((resolve) => setTimeout(resolve, 6000))]);
+clearTimeout(killTimer);
+if (child.exitCode == null && child.signalCode == null) child.kill('SIGKILL');
+rmSync(profile, { recursive: true, force: true });
 console.log(`wrote ${out} (${width}x${height} @2x)`);
