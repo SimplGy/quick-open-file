@@ -24,12 +24,10 @@
   gap: 12px;
 }
 
-.file-list .file-section-title {
+.file-list h2 {
   margin: 0 0 8px;
-  font-size: 0.8125rem;
+  font-size: $font-m;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 /* "Edit" / "Done" beside the Recent files heading: the heading's type, as a link. */
@@ -39,10 +37,8 @@
   border: 0;
   background: none;
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: $font-m;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   text-decoration: underline;
   cursor: pointer;
 }
@@ -87,14 +83,14 @@
   padding: 0;
   border: 0;
   border-radius: 12px;
-  font-size: 1.5rem;
+  font-size: $font-xxl;
   line-height: 1;
   cursor: pointer;
 }
 
 .file-list .file-row-name {
   display: block;
-  font-size: 1.125rem;
+  font-size: $font-l;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -108,5 +104,5 @@
 .file-list .file-row-modified {
   display: block;
   margin-top: 2px;
-  font-size: 0.8125rem;
+  font-size: $font-s;
 }

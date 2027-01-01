@@ -62,7 +62,7 @@ function paint(): void {
 
   if (search) {
     const results = make('section', 'file-section');
-    results.append(make('h2', 'file-section-title muted', '🔍 Search results'));
+    results.append(make('h2', '', '🔍 Search results'));
     results.append(
       search.length === 0 ? make('p', 'file-section-empty muted', 'No results.') : rows(search, onPick),
     );
@@ -103,7 +103,7 @@ function recentsSection(
 ): HTMLElement {
   const section = make('section', 'file-section');
   const header = make('div', 'file-section-header');
-  header.append(make('h2', 'file-section-title muted', '🕘 Recent files'));
+  header.append(make('h2', 'muted', '🕘 Recent files'));
 
   if (!search) {
     const editButton = make('button', 'file-section-action muted', editingRecent ? 'Done' : 'Edit');
@@ -123,7 +123,7 @@ function recentsSection(
 function introSection(): HTMLElement {
   const section = make('section', 'file-section');
   section.append(
-    make('h2', 'file-section-title muted', '👋 Welcome'),
+    make('h2', 'muted', '👋 Welcome'),
     make('p', 'file-section-empty muted', 'Search Dropbox to open a file. The files you open will show up here.'),
   );
   return section;

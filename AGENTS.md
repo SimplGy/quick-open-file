@@ -84,6 +84,28 @@ Do this instead:
 }
 ```
 
+## CSS: never uppercase text
+
+**Applies to:** stylesheets (`*.scss`, `*.css`), copy in markup (`*.html`, `*.ts`) and every task.
+
+NEVER use `text-transform: uppercase` (or `capitalize`-style tricks to shout). Write the text with the casing you want in the markup and leave its case alone in CSS.
+
+Do **not** do this:
+
+```scss
+h2 {
+  text-transform: uppercase;
+}
+```
+
+Do this instead:
+
+```scss
+h2 {
+  font-weight: 600;
+}
+```
+
 ## README: keep it high-level
 
 **Applies to:** `README.md` only.

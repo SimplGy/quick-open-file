@@ -78,7 +78,7 @@ export function showOptions({ onClose, onDisconnect }: OptionsScreenOptions): vo
   links.append(
     advancedOption(clearHistory, 'Get rid of cached recent files.'),
     advancedOption(disconnectFromDropbox, 'Log out, in case you want to switch accounts.'),
-    advancedOption(clearEverything, 'Seems scary. Not actually that scary — we just delete everything in local storage.'),
+    advancedOption(clearEverything, 'Full reset. Delete everything on the device.'),
   );
 
   const advanced = make('section', 'advanced');
