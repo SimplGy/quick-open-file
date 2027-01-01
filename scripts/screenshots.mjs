@@ -53,7 +53,7 @@ const CONTENT = {
   'id:thai': [
     '# Thai Green Curry',
     '',
-    'A quick weeknight curry that comes together in one pan.',
+    '🍛 A quick weeknight curry that comes together in one pan.',
     '',
     '## Ingredients',
     '',
@@ -73,7 +73,7 @@ const CONTENT = {
     'Adapted from [the original recipe](https://example.com/curry).',
   ].join('\n'),
   'id:japanese': ['# Japanese Style Curry', '', 'A boxed roux curry with carrots, potatoes and onions.'].join('\n'),
-  'id:meatloaf': ['# Meatloaf', '', 'Ground beef, onion, breadcrumbs and ketchup.'].join('\n'),
+  'id:meatloaf': ['# Meatloaf', '', '🍖 Ground beef, onion, breadcrumbs and ketchup.'].join('\n'),
   'id:meatballs': ['# Meatballs', '', 'Serve with the tomato sauce and pasta.'].join('\n'),
   'id:shopping': ['Milk', 'Eggs', 'Coffee beans', 'Basil', 'Curry paste'].join('\n'),
 };
@@ -88,7 +88,7 @@ const FIXTURES = {
   signedOut: { tokens: false, recent: [] },
   appLoading: { account: 'hang', recent: RECENT },
   fresh: { recent: [], searches: [] },
-  signedIn: { recent: RECENT },
+  signedIn: { recent: RECENT, loaded: ['id:thai', 'id:meatloaf'] },
   brokenDownload: { recent: RECENT, fail: ['id:shopping'] },
 };
 
@@ -173,7 +173,12 @@ const PRESEED = `(() => {
   localStorage.removeItem('fast-open:dropbox-tokens');
   localStorage.removeItem('fast-open:last-session');
   localStorage.removeItem('fast-open:settings');
-  localStorage.removeItem('fast-open:loaded');
+  save(
+    'fast-open:loaded',
+    Object.fromEntries(
+      (fixture.loaded ?? []).map((id) => [id, { meta: { ...data.files[id], lastUpdatedAt: now }, text: data.content[id] ?? '' }]),
+    ),
+  );
   if (fixture.tokens !== false) {
     save('fast-open:dropbox-tokens', {
       accessToken: 'shot-access',
