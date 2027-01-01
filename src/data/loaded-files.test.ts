@@ -11,6 +11,7 @@ const meta = (name: string, lastUpdatedAt = 1_700_000_000_000): FileMetadata => 
   lastUpdatedAt,
 });
 const file = (name: string, text: string = `${name} text`): FullFile => ({ meta: meta(name), text });
+const names = (count: number) => Array.from({ length: count }, (_, index) => `n${index}`);
 
 beforeEach(() => {
   stubStorage();
@@ -61,12 +62,15 @@ describe('pushLoadedFile(): the pure loaded-files reducer', () => {
     expect(pushLoadedFile(cache, 'not a file' as unknown as FullFile)).toEqual(cache);
   });
 
-  it('keeps at most MAX_LOADED_FILES (five), evicting the oldest', () => {
-    expect(MAX_LOADED_FILES).toBe(5);
+  it('keeps at most MAX_LOADED_FILES (twenty), evicting the oldest', () => {
+    expect(MAX_LOADED_FILES).toBe(20);
     let cache: Record<string, FullFile> = {};
-    for (const name of ['a', 'b', 'c', 'd', 'e', 'f']) cache = pushLoadedFile(cache, file(name));
-    expect(Object.keys(cache)).toEqual(['id:f', 'id:e', 'id:d', 'id:c', 'id:b']);
-    expect(cache['id:a']).toBeUndefined();
+    for (const name of names(21)) cache = pushLoadedFile(cache, file(name));
+    const keys = Object.keys(cache);
+    expect(keys.length).toBe(20);
+    expect(keys[0]).toBe('id:n20');
+    expect(keys[19]).toBe('id:n1');
+    expect(cache['id:n0']).toBeUndefined();
   });
 
   it('honours a custom limit', () => {
@@ -123,9 +127,13 @@ describe('loadLoadedFiles(): the stored cache', () => {
   });
 
   it('caps a stored cache that is over the limit, keeping the most recent', () => {
-    const overLimit = Object.fromEntries(['a', 'b', 'c', 'd', 'e', 'f'].map((name) => [`id:${name}`, file(name)]));
+    const overLimit = Object.fromEntries(names(21).map((name) => [`id:${name}`, file(name)]));
     localStorage.setItem(STORAGE_KEYS.loadedFiles, JSON.stringify(overLimit));
-    expect(Object.keys(loadLoadedFiles())).toEqual(['id:a', 'id:b', 'id:c', 'id:d', 'id:e']);
+    const keys = Object.keys(loadLoadedFiles());
+    expect(keys.length).toBe(20);
+    expect(keys[0]).toBe('id:n0');
+    expect(keys[19]).toBe('id:n19');
+    expect(keys).not.toContain('id:n20');
   });
 });
 
@@ -160,11 +168,14 @@ describe('cacheLoadedFile(): writing the cache', () => {
     expect(Object.keys(stored() as Record<string, FullFile>)).toEqual(['id:b', 'id:a']);
   });
 
-  it('never stores more than the five most recent files', () => {
-    for (const name of ['a', 'b', 'c', 'd', 'e', 'f']) cacheLoadedFile(file(name));
-    expect(Object.keys(stored() as Record<string, FullFile>)).toEqual(['id:f', 'id:e', 'id:d', 'id:c', 'id:b']);
-    expect(cachedFile('id:a')).toBeUndefined();
-    expect(cachedFile('id:f')).toEqual(file('f'));
+  it('never stores more than the twenty most recent files', () => {
+    for (const name of names(21)) cacheLoadedFile(file(name));
+    const keys = Object.keys(stored() as Record<string, FullFile>);
+    expect(keys.length).toBe(20);
+    expect(keys[0]).toBe('id:n20');
+    expect(keys[19]).toBe('id:n1');
+    expect(cachedFile('id:n0')).toBeUndefined();
+    expect(cachedFile('id:n20')).toEqual(file('n20'));
   });
 
   it('replaces a file that is already cached instead of duplicating it', () => {

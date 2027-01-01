@@ -11,7 +11,7 @@
 import { getItem, setItem } from './localstore';
 
 /** How many recent searches are kept. Anything older is evicted. */
-export const MAX_SEARCH_HISTORY = 30;
+export const MAX_SEARCH_HISTORY = 20;
 
 /**
  * Pure: push `query` onto the front of `history` and return a new array.

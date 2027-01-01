@@ -2,7 +2,7 @@ import type { FullFile } from './types/file';
 import { getItem, setItem } from './localstore';
 import { cleanFileMetadata } from './recent-files';
 
-export const MAX_LOADED_FILES = 5;
+export const MAX_LOADED_FILES = 20;
 
 function cleanFullFile(entry: unknown): FullFile | undefined {
   if (typeof entry !== 'object' || entry == null) return undefined;

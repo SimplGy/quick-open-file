@@ -43,20 +43,20 @@ describe('pushSearch(): the pure recent-search reducer', () => {
     const history = queries(MAX_SEARCH_HISTORY);
     const oldest = history[MAX_SEARCH_HISTORY - 1];
     const next = pushSearch(history, 'newest');
-    expect(MAX_SEARCH_HISTORY).toBe(30);
+    expect(MAX_SEARCH_HISTORY).toBe(20);
     expect(next).toHaveLength(MAX_SEARCH_HISTORY);
     expect(next[0]).toBe('newest');
     expect(next).not.toContain(oldest);
     expect(next).toContain(history[0]);
   });
 
-  it('keeps only the 30 most recent after many pushes', () => {
+  it('keeps only the 20 most recent after many pushes', () => {
     let history: string[] = [];
     for (let i = 1; i <= 100; i++) history = pushSearch(history, `q${i}`);
     expect(history).toHaveLength(MAX_SEARCH_HISTORY);
     expect(history[0]).toBe('q100');
-    expect(history[MAX_SEARCH_HISTORY - 1]).toBe('q71');
-    expect(history).not.toContain('q70');
+    expect(history[MAX_SEARCH_HISTORY - 1]).toBe('q81');
+    expect(history).not.toContain('q80');
   });
 
   it('promoting the oldest entry of a full history evicts nothing', () => {
@@ -102,12 +102,12 @@ describe('recordSearch() / loadSearchHistory(): persisted search memory', () => 
     expect(stored()).toEqual(['spaced']);
   });
 
-  it('never stores more than 30 searches', () => {
+  it('never stores more than 20 searches', () => {
     for (let i = 1; i <= 40; i++) recordSearch(`search ${i}`);
     const history = loadSearchHistory();
     expect(history).toHaveLength(MAX_SEARCH_HISTORY);
     expect(history[0]).toBe('search 40');
-    expect(history[MAX_SEARCH_HISTORY - 1]).toBe('search 11');
+    expect(history[MAX_SEARCH_HISTORY - 1]).toBe('search 21');
     expect(stored()).toHaveLength(MAX_SEARCH_HISTORY);
   });
 

@@ -275,7 +275,7 @@ The app keeps a simple, flat key-value model. Local, on your device only:
 - **Recent files:** the most recently opened files, newest first, capped. A file is identified by its Dropbox id, so reopening a file moves it to the front instead of duplicating it, and a rename or move refreshes its single entry.
 - **Recent searches:** the last few executed queries, newest first; repeating a query moves it to the front instead of duplicating it.
 - **Small app state:** the last-session stamp and the user's settings.
-- **Loaded files cache:** the full files (metadata + text) most recently loaded, keyed by file id and capped at five. The file view shows a cached copy immediately and refreshes it from Dropbox in the background, repainting only if something changed.
+- **Loaded files cache:** the full files (metadata + text) most recently loaded, keyed by file id and capped at twenty. The file view shows a cached copy immediately and refreshes it from Dropbox in the background, repainting only if something changed.
 
 Even when a value holds structured JSON, the storage layer stays uniform: key in, value out, with explicit pruning when lists exceed their cap. `src/data/localstore.ts` owns every key and the JSON encoding, so the data modules go through it and never touch `localStorage` directly — renaming a key is a one-file change.
 
