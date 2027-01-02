@@ -172,7 +172,7 @@ const SCREENS = [
     name: 'options',
     fixture: 'signedIn',
     steps:
-      "await until('.file-row'); document.querySelector('#options').click(); await until('.body'); const revision = document.querySelector('.version'); if (revision) revision.style.visibility = 'hidden';",
+      "await until('.file-row'); document.querySelector('#options').click(); await until('.body'); const revision = document.querySelector('.version'); if (revision) { revision.textContent = ''; revision.style.width = '120px'; revision.style.height = '12px'; revision.style.background = '#000'; }",
   },
 ];
 
