@@ -53,14 +53,37 @@ const clearEmptySearch = () => {
 
 // TODO(search-ui): a search that matches exactly one file could jump straight to showFile(file) instead of listing it.
 
-searchInput.addEventListener('keydown', (event) => {
-  if (event.key !== 'Enter') return;
-  event.preventDefault();
+function submitSearch() {
   const query = searchInput.value.trim();
   const current = currentAppUrl();
   if (query === current.query) return;
   if (query) recordSearch(query);
   navigate({ route: current.route, query });
+}
+
+let pointerOutsideSearch = false;
+
+document.addEventListener(
+  'pointerdown',
+  (event) => {
+    pointerOutsideSearch = !(event.target instanceof Node && searchBar.contains(event.target));
+  },
+  true,
+);
+
+searchInput.addEventListener('focus', () => {
+  pointerOutsideSearch = false;
+});
+
+searchInput.addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter') return;
+  event.preventDefault();
+  submitSearch();
+});
+
+searchInput.addEventListener('blur', () => {
+  if (pointerOutsideSearch) return;
+  submitSearch();
 });
 
 searchInput.addEventListener('input', clearEmptySearch);
