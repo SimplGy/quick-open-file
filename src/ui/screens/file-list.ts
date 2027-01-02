@@ -21,11 +21,11 @@ import { currentAppUrl, navigate } from '../router';
 /** The <main> every signed-in screen renders into (index.html). */
 const root = el('#screen');
 
-/** The options of the list currently on screen; edit mode repaints from them. */
-let current: FileListOptions | undefined;
+const REMOVE_REVEAL = 44;
 
-/** Whether the recent-files list is in edit mode (remove buttons showing). */
-let editingRecent = false;
+let revealedItem: HTMLElement | undefined;
+
+let lastSwipeAt = 0;
 
 export function showHome(query: string) {
   syncSearchBox(query);
@@ -51,15 +51,11 @@ export function showHome(query: string) {
 
 /** Show the file list: the search results (while searching) over the recent files. */
 export function showFileList(options: FileListOptions): void {
-  current = options;
-  // Edit mode belongs to the recent files; a new search starts afresh.
-  if (options.search) editingRecent = false;
-  paint();
+  paint(options);
 }
 
-/** Draw the list from `current`, in edit mode or not. */
-function paint(): void {
-  const { search, recent, intro, onPick, onRemove } = current!;
+function paint(options: FileListOptions): void {
+  const { search, recent, intro, onPick, onRemove } = options;
   const cached = loadLoadedFiles();
   const sections: HTMLElement[] = [];
 
@@ -78,21 +74,18 @@ function paint(): void {
   const recentFiles = recent.filter((file) => !resultIds.has(file.id));
 
   if (recentFiles.length > 0) {
-    sections.push(recentsSection(recentFiles, { search, onPick, onRemove, cached }));
-  } else {
-    // Nothing left to edit.
-    editingRecent = false;
-    if (!search && intro) {
-      // A brand-new account (nothing opened, nothing searched) gets a short intro
-      // instead of a blank screen; an account whose recent files were all removed
-      // gets nothing.
-      sections.push(introSection());
-    }
+    sections.push(recentsSection(recentFiles, { onPick, onRemove, cached }));
+  } else if (!search && intro) {
+    // A brand-new account (nothing opened, nothing searched) gets a short intro
+    // instead of a blank screen; an account whose recent files were all removed
+    // gets nothing.
+    sections.push(introSection());
   }
 
   const screen = make('div', 'file-list-screen');
   screen.append(...sections);
   root.replaceChildren(screen);
+  revealedItem = undefined;
 }
 
 /**
@@ -102,25 +95,14 @@ function paint(): void {
  */
 function recentsSection(
   files: readonly FileMetadata[],
-  { search, onPick, onRemove, cached }: Pick<FileListOptions, 'search' | 'onPick' | 'onRemove'> & {
+  { onPick, onRemove, cached }: Pick<FileListOptions, 'onPick' | 'onRemove'> & {
     cached: Readonly<Record<string, FullFile>>;
   },
 ): HTMLElement {
   const section = make('section', 'file-section');
   const header = make('div', 'file-section-header');
   header.append(make('h2', 'muted', '🕘 Recent files'));
-
-  if (!search) {
-    const editButton = make('button', 'file-section-action muted', editingRecent ? 'Done' : 'Edit');
-    editButton.type = 'button';
-    editButton.addEventListener('click', () => {
-      editingRecent = !editingRecent;
-      paint();
-    });
-    header.append(editButton);
-  }
-
-  section.append(header, rows(files, onPick, cached, editingRecent ? onRemove : undefined));
+  section.append(header, rows(files, onPick, cached, onRemove));
   return section;
 }
 
@@ -147,7 +129,7 @@ function rows(
 ): HTMLOListElement {
   const list = make('ol', 'list');
   for (const file of files) {
-    const item = document.createElement('li');
+    const item = make('li', 'file-row-item');
     const row = make('button', 'file-row');
     row.type = 'button';
     const title = withoutExtension(file.name);
@@ -164,16 +146,30 @@ function rows(
       const modified = relativeTime(file.modifiedAt);
       if (modified) row.append(make('span', 'file-row-modified muted', `Modified: ${modified}`));
     }
-    row.addEventListener('click', () => onPick(file));
-    item.append(row);
+    row.addEventListener('click', () => {
+      if (Date.now() - lastSwipeAt < 400) return;
+      if (revealedItem === item) {
+        hideRevealed();
+        return;
+      }
+      onPick(file);
+    });
 
     if (onRemove) {
-      item.className = 'file-row-item';
       const removeButton = make('button', 'file-row-remove muted bg-warn-light', '×');
       removeButton.type = 'button';
       removeButton.setAttribute('aria-label', `Remove ${file.name} from recent files`);
       removeButton.addEventListener('click', () => onRemove(file));
-      item.append(removeButton);
+
+      const hint = make('button', 'file-row-hint muted', '‹');
+      hint.type = 'button';
+      hint.setAttribute('aria-label', `Show remove button for ${file.name}`);
+      hint.addEventListener('click', () => toggleReveal(item));
+
+      item.append(removeButton, row, hint);
+      addSwipe(item, row);
+    } else {
+      item.append(row);
     }
 
     list.append(item);
@@ -181,9 +177,75 @@ function rows(
   return list;
 }
 
+function hideRevealed() {
+  revealedItem?.classList.remove('open');
+  revealedItem = undefined;
+}
+
+function revealItem(item: HTMLElement) {
+  hideRevealed();
+  item.classList.add('open');
+  revealedItem = item;
+}
+
+function toggleReveal(item: HTMLElement) {
+  if (revealedItem === item) {
+    hideRevealed();
+    return;
+  }
+  revealItem(item);
+}
+
+function addSwipe(item: HTMLElement, row: HTMLElement) {
+  let startX = 0;
+  let startY = 0;
+  let moved = 0;
+  let tracking = false;
+
+  row.addEventListener('touchstart', (event) => {
+    const touch = event.touches[0];
+    if (touch == null) return;
+    startX = touch.clientX;
+    startY = touch.clientY;
+    moved = 0;
+    tracking = true;
+  });
+
+  row.addEventListener('touchmove', (event) => {
+    const touch = event.touches[0];
+    if (!tracking || touch == null) return;
+    const dx = touch.clientX - startX;
+    const dy = touch.clientY - startY;
+    if (Math.abs(dy) > Math.abs(dx)) {
+      tracking = false;
+      row.style.transform = '';
+      return;
+    }
+    moved = dx;
+    const travel = (revealedItem === item ? -REMOVE_REVEAL : 0) + dx;
+    row.style.transform = `translateX(${Math.max(-REMOVE_REVEAL, Math.min(0, travel))}px)`;
+  });
+
+  row.addEventListener('touchend', () => {
+    if (!tracking) return;
+    tracking = false;
+    row.style.transform = '';
+    if (Math.abs(moved) > 8) lastSwipeAt = Date.now();
+    const travel = (revealedItem === item ? -REMOVE_REVEAL : 0) + moved;
+    if (travel <= -REMOVE_REVEAL / 2) revealItem(item);
+    else if (revealedItem === item) hideRevealed();
+  });
+}
+
+document.addEventListener('click', (event) => {
+  if (revealedItem == null) return;
+  if (event.target instanceof Node && revealedItem.contains(event.target)) return;
+  hideRevealed();
+});
+
 /** Clear <main>. */
 export function hideFileList(): void {
-  editingRecent = false;
   root.replaceChildren();
+  revealedItem = undefined;
 }
 

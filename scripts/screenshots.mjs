@@ -139,6 +139,20 @@ await until(${JSON.stringify(expectedSelector)});
 await wait(60);
 `;
 
+const swipeLeftSteps = (startX, endX) => `
+await until('.file-row');
+const row = document.querySelector('.file-row');
+const send = (type, x) => {
+  const touches = type === 'touchend' ? [] : [new Touch({ identifier: 1, target: row, clientX: x, clientY: 120 })];
+  row.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches }));
+};
+send('touchstart', ${startX});
+send('touchmove', ${endX});
+send('touchend', ${endX});
+await until('.file-row-item.open');
+await wait(260);
+`;
+
 const SCREENS = [
   { name: 'app-loading', fixture: 'appLoading', steps: 'await wait(120);' },
   { name: 'signed-out', fixture: 'signedOut', steps: "await until('footer.signed-out');" },
@@ -147,10 +161,9 @@ const SCREENS = [
   { name: 'search', fixture: 'signedIn', steps: searchSteps('meat', 'Search results') },
   { name: 'search-empty', fixture: 'signedIn', steps: searchSteps('zzz', 'No results.') },
   {
-    name: 'recent-edit',
+    name: 'recent-delete',
     fixture: 'signedIn',
-    steps:
-      "await until('.file-row'); document.querySelector('.file-section-action').click(); await until('.file-row-remove');",
+    steps: swipeLeftSteps(320, 240),
   },
   { name: 'file-view', fixture: 'signedIn', steps: openFileSteps('Thai Green Curry', '.markdown') },
   { name: 'file-view-text', fixture: 'signedIn', steps: openFileSteps('Shopping list', 'pre.file-text') },
@@ -159,7 +172,7 @@ const SCREENS = [
     name: 'options',
     fixture: 'signedIn',
     steps:
-      "await until('.file-row'); document.querySelector('#options').click(); await until('.body');",
+      "await until('.file-row'); document.querySelector('#options').click(); await until('.body'); const revision = document.querySelector('.version'); if (revision) revision.style.visibility = 'hidden';",
   },
 ];
 
