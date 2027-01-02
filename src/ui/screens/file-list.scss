@@ -10,6 +10,7 @@
   min-height: 0;
   padding: 32px 16px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 /* Breathing room between the search results and the recent files below them. */

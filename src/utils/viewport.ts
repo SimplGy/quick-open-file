@@ -5,6 +5,7 @@ export function trackAppHeight(): () => void {
   const viewport = window.visualViewport;
 
   const update = () => {
+    if (window.scrollY !== 0) window.scrollTo(0, 0);
     root.style.setProperty(APP_HEIGHT_VAR, `${viewport?.height ?? window.innerHeight}px`);
   };
 

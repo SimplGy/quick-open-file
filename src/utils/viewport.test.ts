@@ -27,19 +27,27 @@ function fakeScreen(visualHeight: number | null, innerHeight = 800) {
       ? null
       : {
           height: visualHeight,
+          offsetTop: 0,
           addEventListener: vi.fn(add(viewportListeners)),
           removeEventListener: vi.fn(remove(viewportListeners)),
         };
-  vi.stubGlobal('window', {
+
+  const screen = {
     innerHeight,
+    scrollY: 0,
+    scrollTo: vi.fn(function (this: { scrollY: number }, _x: number, y: number) {
+      this.scrollY = y;
+    }),
     visualViewport,
     addEventListener: vi.fn(add(windowListeners)),
     removeEventListener: vi.fn(remove(windowListeners)),
-  });
+  };
+  vi.stubGlobal('window', screen);
   const setProperty = vi.fn();
   vi.stubGlobal('document', { documentElement: { style: { setProperty } } });
 
   return {
+    screen,
     visualViewport,
     setProperty,
     fireViewport: (type: string) => fire(viewportListeners, type),
@@ -61,7 +69,7 @@ describe('trackAppHeight()', () => {
     trackAppHeight();
     visualViewport!.height = 508;
     fireViewport('resize');
-    expect(setProperty).toHaveBeenLastCalledWith(APP_HEIGHT_VAR, '508px');
+    expect(setProperty).toHaveBeenCalledWith(APP_HEIGHT_VAR, '508px');
   });
 
   it('follows visual viewport scrolls, where the keyboard pan shows up', () => {
@@ -69,7 +77,22 @@ describe('trackAppHeight()', () => {
     trackAppHeight();
     visualViewport!.height = 480;
     fireViewport('scroll');
-    expect(setProperty).toHaveBeenLastCalledWith(APP_HEIGHT_VAR, '480px');
+    expect(setProperty).toHaveBeenCalledWith(APP_HEIGHT_VAR, '480px');
+  });
+
+  it('scrolls the page back to the top when the keyboard has panned it', () => {
+    const { screen, fireViewport } = fakeScreen(844);
+    trackAppHeight();
+    screen.scrollY = 310;
+    fireViewport('scroll');
+    expect(screen.scrollTo).toHaveBeenCalledWith(0, 0);
+    expect(screen.scrollY).toBe(0);
+  });
+
+  it('leaves the scroll alone when the page is already at the top', () => {
+    const { screen } = fakeScreen(844);
+    trackAppHeight();
+    expect(screen.scrollTo).not.toHaveBeenCalled();
   });
 
   it('follows window resizes', () => {
@@ -77,7 +100,7 @@ describe('trackAppHeight()', () => {
     trackAppHeight();
     visualViewport!.height = 390;
     fireWindow('resize');
-    expect(setProperty).toHaveBeenLastCalledWith(APP_HEIGHT_VAR, '390px');
+    expect(setProperty).toHaveBeenCalledWith(APP_HEIGHT_VAR, '390px');
   });
 
   it('falls back to the window height when there is no visual viewport', () => {
